@@ -1,5 +1,5 @@
-// Jarvis Chat : garde la page et la bibliothèque dans l'iPad pour ouvrir hors connexion (les cerveaux sont gardés par la bibliothèque elle-même).
-const CACHE = "jarvis-site-v1";
+// Mini Clawd STP : garde la page et la bibliothèque dans l'iPad pour ouvrir hors connexion (les cerveaux sont gardés par la bibliothèque elle-même).
+const CACHE = "mini-clawd-v2";
 const FICHIERS = ["./", "./index.html", "./webllm.js", "./manifest.json", "./icone.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
