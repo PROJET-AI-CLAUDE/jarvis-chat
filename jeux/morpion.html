@@ -1,0 +1,37 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Morpion</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#faf8f3;color:#2a2621;font:17px/1.4 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;touch-action:manipulation}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+h1{font:600 24px "New York","Iowan Old Style",Georgia,serif;margin:0}
+.info{color:#7b7368;min-height:1.4em;text-align:center}
+button.b{background:#e07a3f;color:#fff;border:0;border-radius:14px;padding:11px 20px;font-family:inherit;font-weight:600;font-size:16px;box-shadow:0 4px 14px rgba(207,100,40,.3);transition:transform .12s}
+button.b:active{transform:scale(.95)}
+button.b.clair{background:#fff;color:#2a2621;border:1px solid #e6dfd3;box-shadow:none}
+.score{display:flex;gap:18px;color:#7b7368;font-size:15px}.score b{color:#2a2621}
+</style></head><body>
+<h1>Morpion</h1><div class="info" id="info">Vous jouez les croix.</div>
+<div id="g"></div>
+<div style="display:flex;gap:10px"><button class="b clair" id="niv">Niveau : Imbattable</button><button class="b" id="rej">Rejouer</button></div>
+<div class="score">Vous <b id="sj">0</b> · Jarvis <b id="sa">0</b> · Nuls <b id="sn">0</b></div>
+<style>
+#g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(86vw,330px)}
+.k{aspect-ratio:1;background:#fff;border:1px solid #e6dfd3;border-radius:18px;font:600 clamp(40px,14vw,64px) Georgia,serif;display:flex;align-items:center;justify-content:center;transition:transform .12s,background .2s;box-shadow:0 3px 12px rgba(120,80,40,.07)}
+.k:active{transform:scale(.94)}.k.x{color:#e07a3f}.k.o{color:#2f6fe0}.k.w{background:#fdecd9}
+.k span{animation:pop .25s cubic-bezier(.3,1.6,.5,1) both}@keyframes pop{from{transform:scale(.2);opacity:0}}
+</style>
+<script>
+var T=[],fini=false,facile=false,sj=0,sa=0,sn=0,E=document.getElementById('g'),I=document.getElementById('info');
+var W=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function gag(b){for(var i=0;i<8;i++){var a=W[i];if(b[a[0]]&&b[a[0]]==b[a[1]]&&b[a[0]]==b[a[2]])return a}return null}
+function dr(w){E.innerHTML='';T.forEach(function(v,i){var d=document.createElement('button');d.className='k'+(v?' '+v:'')+(w&&w.indexOf(i)>=0?' w':'');if(v){var s=document.createElement('span');s.textContent=v=='x'?'X':'O';d.appendChild(s)}d.onclick=function(){clic(i)};E.appendChild(d)})}
+function mm(b,p){var w=gag(b);if(w)return b[w[0]]=='o'?1:-1;if(b.every(Boolean))return 0;var best=p=='o'?-9:9;
+ for(var i=0;i<9;i++)if(!b[i]){b[i]=p;var v=mm(b,p=='o'?'x':'o');b[i]=null;if(p=='o'?v>best:v<best)best=v}return best}
+function ia(){var libres=[];T.forEach(function(v,i){if(!v)libres.push(i)});if(facile&&Math.random()<.5)return libres[Math.floor(Math.random()*libres.length)];
+ var best=-9,m=libres[0];libres.forEach(function(i){T[i]='o';var v=mm(T,'x');T[i]=null;if(v>best){best=v;m=i}});return m}
+function fin(){var w=gag(T);if(w){fini=true;dr(w);if(T[w[0]]=='x'){sj++;I.textContent='Bravo, vous avez gagné !'}else{sa++;I.textContent='Jarvis gagne cette fois…'}}
+ else if(T.every(Boolean)){fini=true;sn++;I.textContent='Match nul !'}if(fini){document.getElementById('sj').textContent=sj;document.getElementById('sa').textContent=sa;document.getElementById('sn').textContent=sn}return fini}
+function clic(i){if(fini||T[i])return;T[i]='x';dr();if(fin())return;I.textContent='Jarvis réfléchit…';setTimeout(function(){T[ia()]='o';dr();if(!fin())I.textContent='À vous !'},420)}
+function init(){T=new Array(9).fill(null);fini=false;I.textContent='Vous jouez les croix.';dr()}
+document.getElementById('rej').onclick=init;document.getElementById('niv').onclick=function(){facile=!facile;this.textContent='Niveau : '+(facile?'Facile':'Imbattable');init()};init();
+</script></body></html>

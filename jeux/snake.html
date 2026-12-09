@@ -1,0 +1,35 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Snake</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#faf8f3;color:#2a2621;font:17px/1.4 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;touch-action:manipulation}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+h1{font:600 24px "New York","Iowan Old Style",Georgia,serif;margin:0}
+.info{color:#7b7368;min-height:1.4em;text-align:center}
+button.b{background:#e07a3f;color:#fff;border:0;border-radius:14px;padding:11px 20px;font-family:inherit;font-weight:600;font-size:16px;box-shadow:0 4px 14px rgba(207,100,40,.3);transition:transform .12s}
+button.b:active{transform:scale(.95)}
+button.b.clair{background:#fff;color:#2a2621;border:1px solid #e6dfd3;box-shadow:none}
+.score{display:flex;gap:18px;color:#7b7368;font-size:15px}.score b{color:#2a2621}
+</style></head><body>
+<h1>Snake</h1><div class="score">Score <b id="sc">0</b> · Record <b id="rc">0</b></div>
+<canvas id="cv" width="360" height="360" style="width:min(88vw,360px);height:min(88vw,360px);background:#fff;border:1px solid #e6dfd3;border-radius:18px;box-shadow:0 8px 26px rgba(120,80,40,.1)"></canvas>
+<div class="info" id="info">Glissez le doigt ou utilisez les flèches. Touchez pour commencer.</div>
+<button class="b" id="go">Jouer</button>
+<script>
+var N=18,S=20,cv=document.getElementById('cv'),x=cv.getContext('2d'),info=document.getElementById('info');
+var s,d,nd,f,sc,run=false,iv,rc=0;try{rc=+localStorage.getItem('snake')||0}catch(e){}document.getElementById('rc').textContent=rc;
+function pomme(){do{f=[Math.floor(Math.random()*N),Math.floor(Math.random()*N)]}while(s.some(function(p){return p[0]==f[0]&&p[1]==f[1]}))}
+function init(){s=[[9,9],[8,9],[7,9]];d=[1,0];nd=d;sc=0;document.getElementById('sc').textContent=0;pomme();dessin()}
+function dessin(){x.clearRect(0,0,360,360);x.fillStyle='#e8503f';x.beginPath();x.arc(f[0]*S+10,f[1]*S+10,7,0,7);x.fill();
+ s.forEach(function(p,i){x.fillStyle=i?'#e07a3f':'#cf6428';x.beginPath();x.roundRect?x.roundRect(p[0]*S+1,p[1]*S+1,S-2,S-2,6):x.rect(p[0]*S+1,p[1]*S+1,S-2,S-2);x.fill()})}
+function pas(){d=nd;var h=[s[0][0]+d[0],s[0][1]+d[1]];if(h[0]<0||h[1]<0||h[0]>=N||h[1]>=N||s.some(function(p){return p[0]==h[0]&&p[1]==h[1]})){fin();return}
+ s.unshift(h);if(h[0]==f[0]&&h[1]==f[1]){sc++;document.getElementById('sc').textContent=sc;pomme();clearInterval(iv);iv=setInterval(pas,Math.max(70,150-sc*4))}else s.pop();dessin()}
+function fin(){run=false;clearInterval(iv);if(sc>rc){rc=sc;try{localStorage.setItem('snake',rc)}catch(e){}document.getElementById('rc').textContent=rc}info.textContent='Perdu ! Score : '+sc;document.getElementById('go').textContent='Rejouer'}
+function go(){init();run=true;info.textContent='Bonne chance !';clearInterval(iv);iv=setInterval(pas,150)}
+function dir(a,b){if(a&&d[0]==-a)return;if(b&&d[1]==-b)return;nd=[a,b]}
+document.getElementById('go').onclick=go;
+addEventListener('keydown',function(e){var k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();if(!run)go();dir(k[0],k[1])}});
+var t0;addEventListener('touchstart',function(e){t0=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
+addEventListener('touchend',function(e){if(!t0)return;var dx=e.changedTouches[0].clientX-t0[0],dy=e.changedTouches[0].clientY-t0[1];if(Math.abs(dx)<20&&Math.abs(dy)<20)return;if(!run)go();
+ if(Math.abs(dx)>Math.abs(dy))dir(dx>0?1:-1,0);else dir(0,dy>0?1:-1);t0=null});
+addEventListener('touchmove',function(e){e.preventDefault()},{passive:false});init();
+</script></body></html>

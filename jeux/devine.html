@@ -1,0 +1,23 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Devine le nombre</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#faf8f3;color:#2a2621;font:17px/1.4 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;touch-action:manipulation}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+h1{font:600 24px "New York","Iowan Old Style",Georgia,serif;margin:0}
+.info{color:#7b7368;min-height:1.4em;text-align:center}
+button.b{background:#e07a3f;color:#fff;border:0;border-radius:14px;padding:11px 20px;font-family:inherit;font-weight:600;font-size:16px;box-shadow:0 4px 14px rgba(207,100,40,.3);transition:transform .12s}
+button.b:active{transform:scale(.95)}
+button.b.clair{background:#fff;color:#2a2621;border:1px solid #e6dfd3;box-shadow:none}
+.score{display:flex;gap:18px;color:#7b7368;font-size:15px}.score b{color:#2a2621}
+</style></head><body>
+<h1>Devine le nombre</h1><div class="info" id="info">J'ai pensé à un nombre entre 1 et 100.</div>
+<div id="h" style="font:700 56px Georgia,serif;color:#e07a3f;min-height:68px">?</div>
+<div style="display:flex;gap:10px"><input id="n" type="number" inputmode="numeric" min="1" max="100" placeholder="Votre nombre" style="width:170px;font-family:inherit;font-weight:600;font-size:20px;padding:12px 14px;border:1px solid #e6dfd3;border-radius:14px;text-align:center;outline:none;user-select:text;-webkit-user-select:text"><button class="b" id="ok">Valider</button></div>
+<div class="score">Essais <b id="e">0</b></div><button class="b clair" id="rej">Nouvelle partie</button>
+<script>
+var cible,es,fini,I=document.getElementById('info'),H=document.getElementById('h'),N=document.getElementById('n');
+function init(){cible=1+Math.floor(Math.random()*100);es=0;fini=false;H.textContent='?';H.style.color='#e07a3f';I.textContent="J'ai pensé à un nombre entre 1 et 100.";document.getElementById('e').textContent=0;N.value=''}
+function essai(){if(fini)return;var v=+N.value;if(!v||v<1||v>100){I.textContent='Entrez un nombre entre 1 et 100.';return}es++;document.getElementById('e').textContent=es;H.textContent=v;N.value='';
+ if(v==cible){fini=true;H.style.color='#2fa05a';I.textContent='Bravo ! Trouvé en '+es+' essai'+(es>1?'s':'')+'.'}else I.textContent=v<cible?'Plus grand !':'Plus petit !'}
+document.getElementById('ok').onclick=essai;N.onkeydown=function(e){if(e.key=='Enter')essai()};document.getElementById('rej').onclick=init;init();
+</script></body></html>
