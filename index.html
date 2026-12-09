@@ -13,7 +13,7 @@
 <style>
   :root { --fond: #faf8f3; --carte: #ffffff; --bord: #e6dfd3; --texte: #2a2621; --doux: #7b7368; --accent: #e07a3f; --accent2: #c9622a;
     --moi: #f2e7da; --lateral: #f4efe6; --sans: -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
-    --serif: "New York", "Iowan Old Style", Palatino, Georgia, serif; --ressort: cubic-bezier(.32, .72, 0, 1); color-scheme: light; }
+    --serif: "Avenir Next", "Avenir", Futura, "Century Gothic", "Segoe UI", system-ui, sans-serif; --amical: ui-rounded, "SF Pro Rounded", "Avenir Next", "Nunito", "Segoe UI", system-ui, sans-serif; --ressort: cubic-bezier(.32, .72, 0, 1); color-scheme: light; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 17px/1.6 var(--sans); }
   body { display: flex; height: 100dvh; overflow: hidden; }
@@ -24,7 +24,7 @@
   #lateral { width: 280px; flex: none; background: var(--lateral); border-right: 1px solid var(--bord); display: flex; flex-direction: column; z-index: 20;
     padding: calc(env(safe-area-inset-top) + 16px) 12px calc(env(safe-area-inset-bottom) + 12px); transition: margin-left .42s var(--ressort), transform .42s var(--ressort); }
   body.ferme #lateral { margin-left: -281px; }
-  .marque { font: 600 24px var(--serif); margin: 2px 8px 14px; letter-spacing: .01em; }
+  .marque { font: 500 17px var(--serif); text-transform: uppercase; letter-spacing: .32em; margin: 4px 8px 16px; color: var(--accent2); }
   #nouveau { width: 100%; text-align: left; background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 11px 14px; font-size: 15.5px; box-shadow: 0 1px 2px rgba(120,80,40,.05); }
   #nouveau:hover { border-color: #d9c9b3; box-shadow: 0 4px 14px rgba(120,80,40,.09); }
   .etiq { font-size: 12.5px; color: var(--doux); margin: 18px 10px 6px; letter-spacing: .02em; }
@@ -52,31 +52,30 @@
   header { display: flex; align-items: center; gap: 6px; padding: calc(env(safe-area-inset-top) + 8px) 12px 6px; }
   #menu { background: none; border: 0; width: 40px; height: 40px; border-radius: 12px; font-size: 20px; line-height: 1; color: var(--texte); }
   #menu:hover { background: var(--moi); }
-  #titre { flex: 1; min-width: 0; font: 600 17px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; }
+  #titre { flex: 1; min-width: 0; font: 400 15px var(--serif); letter-spacing: .04em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; color: var(--doux); }
+  #titre.nom { text-transform: uppercase; letter-spacing: .32em; font-size: 14px; font-weight: 500; color: var(--accent2); }
+  .cale { width: 40px; flex: none; }
   #fil { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 20px 24px; }
   #fil > div { max-width: 740px; margin-left: auto; margin-right: auto; }
 
   #accueil { text-align: center; padding-top: min(14vh, 120px); }
   #accueil .astre { width: 44px; height: 44px; margin: 0 auto 14px; color: var(--accent); animation: tourne 1.2s var(--ressort) both; }
-  #accueil h2 { font: 500 clamp(26px, 5vw, 36px)/1.25 var(--serif); margin: 0 0 8px; animation: monte .8s var(--ressort) both .1s; }
+  #accueil h2 { font: 300 clamp(26px, 5vw, 38px)/1.25 var(--serif); letter-spacing: .01em; margin: 0 0 8px; animation: monte .8s var(--ressort) both .1s; }
   #accueil p { color: var(--doux); margin: 0 0 24px; animation: monte .8s var(--ressort) both .18s; }
-  #idees { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-  #idees button { background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; padding: 10px 16px; font-size: 15px; animation: monte .7s var(--ressort) both; }
-  #idees button:nth-child(1) { animation-delay: .24s; } #idees button:nth-child(2) { animation-delay: .3s; } #idees button:nth-child(3) { animation-delay: .36s; } #idees button:nth-child(4) { animation-delay: .42s; }
-  #idees button:hover { border-color: var(--accent); box-shadow: 0 6px 18px rgba(201,98,42,.13); transform: translateY(-2px); }
-  #idees button:active { transform: scale(.96); }
   @keyframes tourne { from { transform: rotate(-90deg) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes monte { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
   .msg { margin: 16px auto; display: flex; flex-direction: column; animation: monte .45s var(--ressort) both; }
   .sans-anim .msg { animation: none; }
   .msg.moi { align-items: flex-end; }
-  .msg.moi .b { background: var(--moi); padding: 10px 16px; border-radius: 20px 20px 6px 20px; max-width: 88%; }
+  .msg.moi .b { font-family: var(--amical); background: var(--moi); padding: 10px 16px; border-radius: 20px 20px 6px 20px; max-width: 88%; }
   .msg.moi .txt { white-space: pre-wrap; overflow-wrap: anywhere; }
   .msg.moi .pj { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
   .msg.moi .pj span { background: rgba(255,255,255,.75); border-radius: 10px; padding: 2px 10px; font-size: 14px; }
   .msg.moi .pj img { height: 80px; border-radius: 12px; }
-  .msg.ia .b { font-family: var(--serif); font-size: 18px; line-height: 1.65; overflow-wrap: anywhere; }
+  .msg.ia .b { font-family: var(--amical); font-weight: 400; font-size: 17.5px; line-height: 1.7; overflow-wrap: anywhere; }
+  .msg.ia .flux.en-cours::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 5px; border-radius: 50%; background: var(--accent); vertical-align: -1px; animation: respire 1s ease-in-out infinite; }
+  @keyframes respire { 50% { transform: scale(.55); opacity: .5; } }
   .msg.ia .flux { white-space: pre-wrap; }
   .msg.info { align-items: center; }
   .msg.info .b { color: var(--doux); font-size: 15px; text-align: center; max-width: 560px; white-space: pre-wrap; }
@@ -109,7 +108,7 @@
   #charge .barre i { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--accent); transition: width .5s var(--ressort); }
 
   #zone { width: calc(100% - 32px); max-width: 740px; margin: 0 auto; padding-bottom: calc(env(safe-area-inset-bottom) + 12px); position: relative; }
-  #f { background: var(--carte); border: 1px solid var(--bord); border-radius: 26px; padding: 12px 12px 10px 16px; box-shadow: 0 6px 24px rgba(120,80,40,.09); transition: box-shadow .3s var(--ressort), border-color .3s; }
+  #f { background: var(--carte); border: 1px solid var(--bord); border-radius: 28px; padding: 12px 12px 10px 16px; box-shadow: 0 6px 24px rgba(120,80,40,.09); transition: box-shadow .3s var(--ressort), border-color .3s; }
   #f:focus-within { border-color: #dcbfa4; box-shadow: 0 10px 34px rgba(201,98,42,.14); }
   #puces { display: none; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }
   #puces span { background: var(--moi); border-radius: 14px; padding: 3px 4px 3px 12px; font-size: 14px; display: flex; align-items: center; gap: 2px; max-width: 100%; animation: monte .3s var(--ressort) both; }
@@ -140,7 +139,7 @@
   #ecran { position: fixed; inset: 0; z-index: 50; background: var(--fond); display: flex; flex-direction: column; transform: translateY(100%); transition: transform .5s var(--ressort); visibility: hidden; }
   #ecran.ouvert { transform: none; visibility: visible; }
   #ecran .haut { display: flex; align-items: center; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; border-bottom: 1px solid var(--bord); }
-  #ecran .haut span { flex: 1; font: 600 17px var(--serif); }
+  #ecran .haut span { flex: 1; font: 400 16px var(--serif); letter-spacing: .06em; }
   #ecran .haut button { background: var(--accent); color: #fff; border: 0; border-radius: 12px; padding: 8px 16px; font: 600 15px var(--sans); }
   #ecran iframe { flex: 1; border: 0; width: 100%; background: #fff; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -157,11 +156,11 @@
   <button id="toutsupp" type="button" class="presse">Tout supprimer</button>
 </aside>
 <div id="principal">
-  <header><button id="menu" type="button" class="presse" aria-label="Historique">☰</button><div id="titre">Jarvis</div></header>
+  <header><button id="menu" type="button" class="presse" aria-label="Historique">☰</button><div id="titre" class="nom">Jarvis</div><span class="cale"></span></header>
   <div id="fil">
     <div id="accueil">
       <svg class="astre" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M24 2c1.2 9.6 5.8 18.4 22 22-16.2 3.6-20.8 12.4-22 22-1.2-9.6-5.8-18.4-22-22C18.2 20.4 22.8 11.6 24 2z"/></svg>
-      <h2 id="salut"></h2><p>Je suis Jarvis, votre assistant. Je tourne entièrement sur cet appareil.</p><div id="idees"></div>
+      <h2 id="salut"></h2><p>Je suis Jarvis, votre assistant. Je tourne entièrement sur cet appareil.</p>
     </div>
   </div>
   <div id="charge"><div class="barre"><i></i></div><p></p></div>
@@ -169,11 +168,11 @@
     <div id="pop" role="menu"></div>
     <form id="f">
       <div id="puces"></div>
-      <textarea id="t" rows="1" placeholder="Écrivez à Jarvis…" enterkeyhint="send"></textarea>
+      <textarea id="t" rows="1" placeholder="Comment puis-je vous aider ?" enterkeyhint="send"></textarea>
       <div id="barre">
         <button id="joindre" type="button" class="presse" aria-label="Joindre un fichier">+</button>
         <input id="fichier" type="file" multiple hidden accept="image/*,text/*,.txt,.md,.csv,.json,.js,.py,.html,.css,.xml,.log,.ts,.java,.c,.cpp,.sh">
-        <button id="modele" type="button" class="presse" aria-expanded="false"><span id="nom-modele">Mini Clawd · Auto</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l4-4 4 4"/></svg></button>
+        <button id="modele" type="button" class="presse" aria-expanded="false"><span id="nom-modele">Mini Clawd</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l4-4 4 4"/></svg></button>
         <span class="ressort"></span>
         <button id="envoyer" type="submit" class="presse" aria-label="Envoyer"><span class="fleche">↑</span><span class="stop"></span></button>
       </div>
@@ -195,15 +194,13 @@ const SALUTS = {
   nuit: ["Encore debout, monsieur ? Je ne dirai rien.", "Les meilleures idées arrivent la nuit.", "Les yeux ouverts à cette heure ? Je vous tiens compagnie."],
   tous: ["Au rapport, monsieur !", "À votre service, et en ami.", "Une idée de génie en route ?", "Que fabriquons-nous aujourd'hui, monsieur ?", "Ravi de vous retrouver, monsieur."]
 };
-const IDEES = ["Raconte-moi une blague", "Fais-moi un Puissance 4", "Fais-moi un petit jeu", "Explique-moi un truc étonnant"];
 function saluer() {
   const h = new Date().getHours(), k = h < 5 || h >= 23 ? "nuit" : h < 11 ? "matin" : h < 14 ? "midi" : h < 18 ? "apres" : "soir";
   $("salut").textContent = pick([...SALUTS[k], ...SALUTS[k], ...SALUTS.tous]);
-  const z = $("idees"); z.innerHTML = "";
-  IDEES.forEach((t) => { const b = document.createElement("button"); b.type = "button"; b.className = "presse"; b.textContent = t; b.addEventListener("click", () => lancer(t)); z.appendChild(b); });
 }
 
 /* ================= Discussions (historique) ================= */
+function majTitre() { const t = $("titre"), v = !courante || !courante.msgs.length; t.textContent = v ? "Jarvis" : courante.titre; t.className = v ? "nom" : ""; }
 let convs = [], courante = null;
 try { convs = JSON.parse(localStorage.getItem("jarvis_convs") || "[]"); } catch (e) {}
 courante = convs.find((c) => c.id === localStorage.getItem("jarvis_courante")) || convs[0] || null;
@@ -222,7 +219,7 @@ function dessinerListe() {
     x.addEventListener("click", (e) => { e.stopPropagation(); supprimer(c.id); });
     d.append(t, x); liste.appendChild(d);
   });
-  $("titre").textContent = courante && courante.msgs.length ? courante.titre : "Jarvis";
+  majTitre();
 }
 function ouvrir(id) { if (occupe) return; courante = convs.find((c) => c.id === id) || courante; sauver(); afficherTout(); dessinerListe(); if (innerWidth <= 820) document.body.classList.add("ferme"); }
 function supprimer(id) { if (occupe) return; convs = convs.filter((c) => c.id !== id); if (courante && courante.id === id) courante = convs[0] || null; sauver(); afficherTout(); dessinerListe(); }
@@ -268,7 +265,7 @@ function afficherTout() {
   fil.classList.add("sans-anim");
   if (!vide) courante.msgs.forEach((m) => bulle(m.role === "user" ? "moi" : "ia", m.texte ?? m.content, m.fichiers, m));
   bas(); requestAnimationFrame(() => fil.classList.remove("sans-anim"));
-  $("titre").textContent = !vide ? courante.titre : "Jarvis";
+  majTitre();
 }
 function progression(p, texte) { const c = $("charge"); c.style.display = "block"; c.querySelector("i").style.width = Math.round(p * 100) + "%"; c.querySelector("p").textContent = texte; }
 function info(texte) { accueil.style.display = "none"; return bulle("info", texte); }
@@ -281,6 +278,8 @@ const JEUX = {
   memory: { nom: "Memory", re: /\bmemory\b|memoire|paires/ },
   devine: { nom: "Devine le nombre", re: /devine|nombre (mystere|secret)|plus ou moins/ },
   pfc: { nom: "Pierre Feuille Ciseaux", re: /pierre.{0,4}(feuille|papier).{0,4}ciseaux|chifoumi/ },
+  pendu: { nom: "Pendu", re: /\bpendu\b/ },
+  "2048": { nom: "2048", re: /\b2048\b/ },
 };
 async function ouvrirJeu(id) {
   try {
@@ -326,15 +325,59 @@ function calcul(n) {
   try { const v = Function('"use strict";return (' + e.replace(/%/g, "/100") + ")")(); if (typeof v !== "number") return null; if (!isFinite(v)) return "On ne peut pas diviser par zéro, monsieur, même moi.";
     return e.replace(/([+\-*/])/g, " $1 ") + " = " + (+v.toFixed(8)).toLocaleString("fr-FR") + ", monsieur."; } catch (x) { return null; }
 }
+const UNITES = { km: ["d", 1000], kilometre: ["d", 1000], m: ["d", 1], metre: ["d", 1], cm: ["d", .01], mile: ["d", 1609.344], mille: ["d", 1609.344], pied: ["d", .3048], ft: ["d", .3048], pouce: ["d", .0254],
+  kg: ["p", 1], kilo: ["p", 1], g: ["p", .001], gramme: ["p", .001], livre: ["p", .45359237], lb: ["p", .45359237], c: ["t"], celsius: ["t"], f: ["t"], fahrenheit: ["t"] };
+const u1 = (w) => { w = w.replace(/s$/, ""); return UNITES[w] ? w : (UNITES[w + "s"] ? w + "s" : null); };
+function conversion(n) {
+  const m = n.match(/(-?\d+(?:[.,]\d+)?) ?([a-z]+) (?:en|vers|to|dans) ([a-z]+)/); if (!m) return null;
+  const v = parseFloat(m[1].replace(",", ".")), a = u1(m[2]), b = u1(m[3]); if (!a || !b || UNITES[a][0] !== UNITES[b][0]) return null;
+  let r; if (UNITES[a][0] === "t") { const cel = /^(c|celsius)$/.test(a) ? v : (v - 32) * 5 / 9; r = /^(c|celsius)$/.test(b) ? cel : cel * 9 / 5 + 32; }
+  else r = v * UNITES[a][1] / UNITES[b][1];
+  return m[1] + " " + m[2] + " = " + (+r.toFixed(4)).toLocaleString("fr-FR") + " " + m[3] + ", monsieur.";
+}
+function bip() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); g.gain.value = .15; o.frequency.value = 880; o.start(); o.stop(c.currentTime + .6); } catch (e) {} try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
+function minuteur(n) {
+  const m = n.match(/(\d+) ?(heures?|h|minutes?|min|secondes?|sec|s)\b/); if (!m || !/(minuteur|chrono|compte a rebours|rappelle|previens|reveille)/.test(n)) return null;
+  const q = +m[1], u = m[2][0], ms = (u === "h" ? 3600 : u === "m" ? 60 : 1) * q * 1000; if (ms > 6 * 3600e3) return { texte: "C'est un peu long pour un minuteur, monsieur : six heures maximum." };
+  const nom = q + " " + (u === "h" ? "h" : u === "m" ? "min" : "s");
+  setTimeout(() => { bip(); if (courante) { const t = "Votre minuteur de " + nom + " est terminé, monsieur !"; courante.msgs.push({ role: "assistant", content: t, texte: t }); sauver(); const x = bulle("ia", t); } }, ms);
+  return { texte: "Minuteur de " + nom + " lancé, monsieur. Gardez cette page ouverte : je sonnerai à la fin." };
+}
+function motDePasse(n) {
+  const L = Math.min(40, Math.max(8, +(n.match(/(\d+)/) || [0, 16])[1])), A = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!?#$%&*-_", v = new Uint32Array(L); crypto.getRandomValues(v);
+  return "Voici un mot de passe de " + L + " caractères, créé ici même sur votre appareil, sans que rien ne sorte :\n\n`" + [...v].map((x) => A[x % A.length]).join("") + "`\n\nUn mot de passe différent pour chaque site, monsieur : c'est la règle d'or.";
+}
+function joursAvant(n) {
+  const f = [[/noel/, 11, 25, "Noël"], [/(nouvel an|nouvelle annee|jour de l an)/, 0, 1, "le Nouvel An"], [/halloween/, 9, 31, "Halloween"], [/(14 juillet|fete nationale)/, 6, 14, "le 14 juillet"]].find((x) => x[0].test(n));
+  if (!f || !/(jours?|combien|reste)/.test(n)) return null;
+  const t = new Date(), j = new Date(t.getFullYear(), t.getMonth(), t.getDate()); let c = new Date(t.getFullYear(), f[1], f[2]); if (c < j) c = new Date(t.getFullYear() + 1, f[1], f[2]);
+  const d = Math.round((c - j) / 864e5); return d === 0 ? "C'est aujourd'hui, monsieur : " + f[3] + " !" : "Il reste " + d + " jour" + (d > 1 ? "s" : "") + " avant " + f[3] + ", monsieur.";
+}
+const SALUTATIONS = { jour: ["Bonjour, monsieur ! Ravi de vous retrouver. Que fait-on aujourd'hui ?", "Bonjour ! Dites-moi tout, je suis tout à vous.", "Salut monsieur ! En forme ?"],
+  soir: ["Bonsoir, monsieur ! Une bonne journée ?", "Bonsoir ! Installez-vous, je suis là.", "Salut ! La soirée commence bien, vous êtes là."] };
 function reflexe(t, fichiers) {
   if (fichiers.length || t.length > 140) return null;
-  const n = norm(t);
+  const n = norm(t), h = new Date().getHours();
+  if (/^(salut|bonjour|bonsoir|coucou|hello|hey|yo|slt|cc)( jarvis)?$/.test(n)) return { texte: pick(h >= 18 || h < 4 ? SALUTATIONS.soir : SALUTATIONS.jour) };
+  if (/^(ca va|comment vas tu|comment ca va|tu vas bien|comment tu vas|ca va jarvis|comment allez vous)( jarvis| aujourd hui)?$/.test(n)) return { texte: pick(["Au top, monsieur, surtout depuis que vous êtes là ! Et vous, comment allez-vous ?", "Très bien, merci de demander ! Je n'ai pas de café, mais j'ai la patate. Et vous ?", "En pleine forme, monsieur ! Racontez-moi votre journée."]) };
+  if (/^(bonne nuit|a demain|dodo|bonne soiree)( jarvis)?$/.test(n)) return { texte: pick(["Bonne nuit, monsieur. Faites de beaux rêves, je garde la maison.", "À demain, monsieur ! Reposez-vous bien.", "Dormez bien. Je serai là demain, fidèle au poste."]) };
+  if (/(je m ennuie|ennuye|ennui)/.test(n)) return { texte: "Alors jouons, monsieur ! Choisissez un jeu, je vous défie :", liste: true };
+  if (/(que sais tu faire|que peux tu faire|tu sais faire quoi|tu fais quoi|aide moi|qu est ce que tu sais|tes capacites)/.test(n))
+    return { texte: "Avec plaisir, monsieur :\n• discuter, expliquer, résumer, vous conseiller\n• écrire du texte ou un petit programme (Friday 2.0 est meilleur en code)\n• jeux : Puissance 4, Morpion, Snake, Memory, 2048, Pendu…\n• blagues, calculs, conversions (km/miles, °C/°F, kg/livres)\n• pile ou face, dé, nombre au hasard, mot de passe\n• minuteur, jours avant Noël, l'heure et la date\n• lire un fichier texte que vous joignez avec le +", liste: false };
   if (/\b(blague|histoire drole|fais.moi rire|fait moi rire)\b/.test(n)) return { texte: blague() };
-  if (/quelle heure|heure est.il|il est quelle heure/.test(n)) { const d = new Date(); return { texte: "Il est " + d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0") + ", monsieur." }; }
+  if (/quelle heure|heure est.il|il est quelle heure/.test(n)) return { texte: "Il est " + h + " h " + String(new Date().getMinutes()).padStart(2, "0") + ", monsieur." };
   if (/(quel jour|quelle date|quel jour sommes|on est quel|date d aujourd)/.test(n)) return { texte: "Nous sommes le " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", monsieur." };
-  if (/(qui es.tu|tu es qui|comment (tu )?t.?appelles|ton nom|c.est quoi mini clawd|qu.est.ce que mini clawd)/.test(n))
-    return { texte: "Je suis Jarvis, monsieur, votre assistant. Je fonctionne grâce à Mini Clawd, un petit modèle d'IA qui tourne entièrement sur votre appareil : rien de ce que vous me dites ne quitte votre écran." };
+  if (/(qui es.tu|tu es qui|comment (tu )?t.?appelles|ton nom|c.est quoi (mini clawd|friday)|qu.est.ce que (mini clawd|friday))/.test(n))
+    return { texte: "Je suis Jarvis, monsieur, votre assistant et, j'espère, un peu votre ami. Je tourne grâce à Mini Clawd, mon cerveau pour discuter, ou grâce à Friday 2.0, plus sérieux, plus fort en code et en réflexion. Tout fonctionne sur votre appareil : rien ne quitte votre écran." };
   if (/^(merci|merci beaucoup|super merci|ok merci|merci jarvis)$/.test(n)) return { texte: pick(["Avec plaisir, monsieur.", "Toujours à votre service !", "Mais de rien, c'est un honneur."]) };
+  if (/pile ou face/.test(n)) return { texte: pick(["Pile !", "Face !"]) + " La pièce a parlé, monsieur." };
+  if (/\b(lance|lancer|jette|jeter|tire)\b.{0,14}\bdes?\b|^(un )?de\b/.test(n)) { const f = +((n.match(/(\d+) faces/) || n.match(/\bd(\d+)\b/) || [0, 6])[1]) || 6; return { texte: "Le dé (" + Math.min(Math.max(f, 2), 1000) + " faces) tombe sur " + (1 + Math.floor(Math.random() * Math.min(Math.max(f, 2), 1000))) + ", monsieur." }; }
+  if (/(nombre|chiffre) (aleatoire|au hasard)/.test(n)) { const x = n.match(/(\d+)\D+(\d+)/), a = x ? Math.min(+x[1], +x[2]) : 1, b = x ? Math.max(+x[1], +x[2]) : 100; return { texte: "Entre " + a + " et " + b + " : " + (a + Math.floor(Math.random() * (b - a + 1))) + ", monsieur." }; }
+  if (/(mot de passe)/.test(n) && /(genere|cree|fais|donne|propose|invente)/.test(n)) return { texte: motDePasse(n) };
+  const jr = joursAvant(n); if (jr) return { texte: jr };
+  const mi = minuteur(n); if (mi) return mi;
+  const cv = conversion(n); if (cv) return { texte: cv };
+  const ch = n.match(/^(choisis|decide|tire au sort|departage)( moi)?( entre)? (.+) ou (.+)$/); if (ch) return { texte: "Je choisis : " + pick([ch[4], ch[5]]) + ". Sans hésiter, monsieur !" };
   const c = calcul(n); if (c) return { texte: c };
   const intention = /(fais|fait|cree|creer|donne|propose|lance|ecris|ecrire|veux|voudrais|jouer|jouons|joue|programme|genere|un jeu|le jeu)/.test(n) || n.length < 36;
   if (intention) for (const [id, k] of Object.entries(JEUX)) if (k.re.test(n))
@@ -344,42 +387,52 @@ function reflexe(t, fichiers) {
   return null;
 }
 
-/* ================= Le cerveau (Mini Clawd) ================= */
-const SYSTEME = "Tu es Jarvis, un assistant à la personnalité attachante : un véritable ami, chaleureux, drôle et très élégant, façon majordome moderne. " +
-  "Tu fonctionnes grâce au modèle Mini Clawd. Tu appelles de temps en temps l'utilisateur « monsieur », sans en abuser. " +
-  "Tu réponds toujours en français correct et naturel, en 2 à 4 phrases courtes, sauf si on te demande plus de détails. " +
-  "Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits, de mots ou de blagues : si tu ne sais pas, tu le dis simplement.";
-const SYSTEME_CODE = " Quand on te demande un programme, écris UN SEUL fichier HTML complet (HTML, CSS et JavaScript ensemble, sans aucune ressource externe), court et simple, " +
-  "qui fonctionne au toucher, dans un bloc ```html, suivi d'une seule phrase d'explication. Modèle de structure : " +
+/* ================= Les cerveaux : Mini Clawd (discuter) et Friday 2.0 (réfléchir, coder) ================= */
+const PERSO = {
+  clawd: "Tu es Jarvis, le meilleur ami de l'utilisateur : chaleureux, drôle, curieux et très élégant, comme un majordome moderne qui est aussi un vrai copain. " +
+    "Tu appelles de temps en temps l'utilisateur « monsieur », sans en abuser. Tu rebondis sur ce qu'il dit, tu poses parfois une petite question en retour, tu plaisantes avec légèreté, tu encourages. " +
+    "Tu réponds toujours en français correct et naturel, en 2 à 4 phrases courtes, sauf si on te demande plus de détails. " +
+    "Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits, de mots ou de blagues : si tu ne sais pas, tu le dis simplement et avec humour.",
+  friday: "Tu es Jarvis en mode Friday 2.0 : un assistant professionnel, précis et efficace. Tu vouvoies l'utilisateur et restes courtois, sans bavardage ni plaisanterie. " +
+    "Tu réponds toujours en français correct. Pour une question de réflexion, tu raisonnes étape par étape de façon courte et claire, puis tu donnes la conclusion. " +
+    "Pour une explication, tu structures en points brefs. Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits ; si une information te manque, tu l'indiques."
+};
+const SYSTEME_CODE = " Quand on te demande un programme, écris UN SEUL fichier HTML complet (HTML, CSS et JavaScript ensemble, sans aucune ressource externe), propre, qui fonctionne au toucher et sur ordinateur, " +
+  "dans un bloc ```html, suivi d'une ou deux phrases d'explication. Vérifie mentalement que chaque identifiant utilisé dans le script existe dans le HTML. Modèle de structure : " +
   "<!doctype html><html><head><meta name=viewport content=\"width=device-width,initial-scale=1\"><style>body{font-family:sans-serif;text-align:center}</style></head>" +
   "<body><h1>Titre</h1><button id=b>Clique</button><p id=n>0</p><script>let n=0;b.onclick=()=>{n++;document.getElementById('n').textContent=n}<\/script></body></html>";
-const EXEMPLES = [
-  { role: "user", content: "Salut ! Ça va ?" }, { role: "assistant", content: "Très bien, monsieur, merci ! Et vous, comment se passe votre journée ?" },
-  { role: "user", content: "Explique-moi ce qu'est un trou noir." }, { role: "assistant", content: "Un trou noir est un endroit de l'espace où la gravité est si forte que même la lumière ne peut pas s'en échapper. Il se forme souvent quand une très grande étoile s'effondre sur elle-même." },
-];
+const EXEMPLES = {
+  clawd: [
+    { role: "user", content: "Salut ! Ça va ?" }, { role: "assistant", content: "Très bien, monsieur, merci ! Et vous, comment se passe votre journée ?" },
+    { role: "user", content: "Je suis un peu fatigué aujourd'hui." }, { role: "assistant", content: "Ah, la fatigue, la grande rabat-joie ! Une pause et un bon verre d'eau vous feront du bien. Qu'est-ce qui vous a épuisé ?" },
+    { role: "user", content: "Explique-moi ce qu'est un trou noir." }, { role: "assistant", content: "Un trou noir est un endroit de l'espace où la gravité est si forte que même la lumière ne peut pas s'en échapper. Il se forme souvent quand une très grande étoile s'effondre sur elle-même. Impressionnant, non ?" },
+  ],
+  friday: [
+    { role: "user", content: "Un train part à 14 h et roule à 90 km/h. Quelle distance parcourt-il à 16 h 30 ?" }, { role: "assistant", content: "Durée : de 14 h à 16 h 30, soit 2,5 h.\nDistance : 90 × 2,5 = 225 km.\nConclusion : le train a parcouru 225 km." },
+    { role: "user", content: "Explique-moi ce qu'est une API." }, { role: "assistant", content: "Une API est une interface qui permet à deux programmes de communiquer.\n- Un programme envoie une requête précise.\n- L'autre renvoie une réponse dans un format convenu.\nExemple : une application météo interroge un service pour obtenir la température." },
+  ],
+};
 const MODELES = {
-  leger:  { nom: "Léger",  desc: "Rapide, pour discuter", id: "Llama-3.2-1B-Instruct-q4f16_1-MLC", id32: "Llama-3.2-1B-Instruct-q4f32_1-MLC", dl: "environ 1 Go", ctx: 5000 },
-  malin:  { nom: "Malin",  desc: "Plus intelligent, un peu plus lent", id: "Qwen2.5-3B-Instruct-q4f16_1-MLC", id32: "Qwen2.5-3B-Instruct-q4f32_1-MLC", dl: "environ 2 Go", ctx: 7000, lourd: true },
-  codeur: { nom: "Codeur", desc: "Spécialisé dans le code", id: "Qwen2.5-Coder-3B-Instruct-q4f16_1-MLC", id32: "Qwen2.5-Coder-3B-Instruct-q4f32_1-MLC", dl: "environ 2 Go", ctx: 7000, lourd: true },
+  clawd:  { nom: "Mini Clawd", desc: "Pour discuter : amical, rapide, plein de personnalité", id: "Llama-3.2-1B-Instruct-q4f16_1-MLC", id32: "Llama-3.2-1B-Instruct-q4f32_1-MLC", dl: "environ 1 Go", ctx: 5000, temp: 0.7, mots: 300, motsCode: 900 },
+  friday: { nom: "Friday 2.0", desc: "Plus intelligent : réflexion et code, ton professionnel", id: "Qwen2.5-3B-Instruct-q4f16_1-MLC", id32: "Qwen2.5-3B-Instruct-q4f32_1-MLC", dl: "environ 2 Go", ctx: 7000, temp: 0.3, mots: 500, motsCode: 1400, lourd: true },
 };
 const ua = navigator.userAgent, apple = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-let echecs = []; try { echecs = JSON.parse(localStorage.getItem("jarvis_echecs") || "[]"); } catch (e) {}
+let echecs = []; try { echecs = JSON.parse(localStorage.getItem("jarvis_echecs") || "[]").filter((k) => MODELES[k]); } catch (e) {}
 try { const mort = localStorage.getItem("jarvis_essai");
-  if (mort) { if (!echecs.includes(mort)) echecs.push(mort); localStorage.setItem("jarvis_echecs", JSON.stringify(echecs)); localStorage.removeItem("jarvis_essai"); } } catch (e) {}
+  if (mort) { if (MODELES[mort] && !echecs.includes(mort)) echecs.push(mort); localStorage.setItem("jarvis_echecs", JSON.stringify(echecs)); localStorage.removeItem("jarvis_essai"); } } catch (e) {}
 const marquer = (k) => { try { k ? localStorage.setItem("jarvis_essai", k) : localStorage.removeItem("jarvis_essai"); } catch (e) {} };
 addEventListener("pagehide", () => { marquer(null); try { moteur && moteur.unload(); } catch (e) {} });
 
-let choix = "auto"; try { choix = localStorage.getItem("jarvis_modele") || "auto"; } catch (e) {}
-if (choix !== "auto" && !MODELES[choix]) choix = "auto";
+let choix = "clawd"; try { choix = localStorage.getItem("jarvis_cerveau") || "clawd"; } catch (e) {}
+if (!MODELES[choix]) choix = "clawd";
 let moteur = null, cle = null, occupe = false, f16 = true, gros = false, chargement = false, wl = null;
-const resoudre = () => { const k = choix === "auto" ? (gros ? "malin" : "leger") : choix; return echecs.includes(k) ? "leger" : k; };
-function majPastille() { $("nom-modele").textContent = "Mini Clawd · " + (choix === "auto" ? "Auto" : MODELES[choix].nom); }
+const resoudre = () => (echecs.includes(choix) ? "clawd" : choix);
+function majPastille() { $("nom-modele").textContent = MODELES[resoudre()].nom; }
 function dessinerMenu() {
   const p = $("pop"); p.innerHTML = "";
-  const lignes = [["auto", "Auto", "Jarvis choisit selon votre appareil"], ...Object.entries(MODELES).map(([k, m]) => [k, m.nom, m.desc + (echecs.includes(k) ? " (a fait planter cet appareil)" : "")])];
-  lignes.forEach(([k, nom, desc]) => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "presse" + (k === choix ? " actif" : "");
-    b.innerHTML = "<span class='coche'>✓</span><span class='tx'><b>Mini Clawd " + nom + "</b><small></small></span>"; b.querySelector("small").textContent = desc;
+  Object.entries(MODELES).forEach(([k, m]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "presse" + (k === resoudre() ? " actif" : "");
+    b.innerHTML = "<span class='coche'>✓</span><span class='tx'><b></b><small></small></span>"; b.querySelector("b").textContent = m.nom; b.querySelector("small").textContent = m.desc + (echecs.includes(k) ? " (a fait planter cet appareil)" : "");
     b.addEventListener("click", () => { fermerMenu(); choisirModele(k); }); p.appendChild(b);
   });
 }
@@ -390,7 +443,7 @@ addEventListener("click", (e) => { if (!e.target.closest("#pop")) fermerMenu(); 
 async function chargerModele(k) {
   if (!moteur && !wl) wl = await import("./webllm.js");
   const m = MODELES[k], id = f16 ? m.id : m.id32;
-  const rappel = (r) => { const p = r.progress || 0; progression(p, p < 1 ? (/cache/i.test(r.text || "") ? "Je me réveille… " : "Premier réveil : je télécharge Mini Clawd " + m.nom + " (" + m.dl + ", une seule fois). ") + Math.round(p * 100) + " %" : "Prêt."); };
+  const rappel = (r) => { const p = r.progress || 0; progression(p, p < 1 ? (/cache/i.test(r.text || "") ? "Je me réveille… " : "Premier réveil : je télécharge " + m.nom + " (" + m.dl + ", une seule fois). ") + Math.round(p * 100) + " %" : "Prêt."); };
   marquer(k);
   if (!moteur) moteur = await wl.CreateMLCEngine(id, { initProgressCallback: rappel });
   else { moteur.setInitProgressCallback(rappel); await moteur.reload(id); }
@@ -399,17 +452,17 @@ async function chargerModele(k) {
 async function choisirModele(k) {
   if (chargement || occupe) return;
   const m = MODELES[k];
-  if (m && m.lourd && !gros && cle !== k) {
-    if (!confirm("Mini Clawd " + m.nom + " est plus gros (" + m.dl + "). Cet appareil risque de ralentir ou de fermer la page. Essayer quand même ?")) return;
+  if (m.lourd && !gros && cle !== k) {
+    if (!confirm(m.nom + " est plus gros (" + m.dl + "). Cet appareil risque de ralentir ou de fermer la page. Essayer quand même ?")) return;
     echecs = echecs.filter((x) => x !== k); try { localStorage.setItem("jarvis_echecs", JSON.stringify(echecs)); } catch (e) {}
   }
-  choix = k; try { localStorage.setItem("jarvis_modele", k); } catch (e) {} majPastille();
+  choix = k; try { localStorage.setItem("jarvis_cerveau", k); } catch (e) {} majPastille();
   const cible = resoudre(); if (cible === cle || !moteur) return;
-  chargement = true; majBouton(); progression(0, "Changement de modèle…");
+  chargement = true; majBouton(); progression(0, "Changement de cerveau…");
   try { await chargerModele(cible); } catch (e) {
     marquer(null); if (!echecs.includes(cible)) echecs.push(cible); try { localStorage.setItem("jarvis_echecs", JSON.stringify(echecs)); } catch (e2) {}
-    $("charge").style.display = "none"; info("Ce modèle n'a pas pu se charger : " + (e && e.message ? e.message : e) + ". Je reste sur Mini Clawd Léger.");
-    try { await chargerModele("leger"); } catch (e2) {}
+    $("charge").style.display = "none"; info(m.nom + " n'a pas pu se charger : " + (e && e.message ? e.message : e) + ". Je reste sur Mini Clawd.");
+    choix = "clawd"; majPastille(); try { await chargerModele("clawd"); } catch (e2) {}
   }
   chargement = false; majBouton();
 }
@@ -419,7 +472,8 @@ async function demarrer() {
   try {
     const ad = await navigator.gpu.requestAdapter(); f16 = !!(ad && ad.features.has("shader-f16"));
     gros = apple ? !!((ad && ad.limits && ad.limits.maxBufferSize >= 2 ** 30) || navigator.hardwareConcurrency >= 8) : false;
-    const k = resoudre(); progression(0, "Je me réveille…"); await chargerModele(k); zone.focus();
+    if (MODELES[resoudre()].lourd && !gros) { choix = "clawd"; try { localStorage.setItem("jarvis_cerveau", "clawd"); } catch (e) {} majPastille(); }   // sécurité : jamais le gros cerveau par surprise sur un petit appareil
+    progression(0, "Je me réveille…"); await chargerModele(resoudre()); zone.focus();
   } catch (e) {
     marquer(null); $("charge").style.display = "none";
     info("Je n'arrive pas à me réveiller : " + (e && e.message ? e.message : e) + (/memory|OOM|device/i.test(String(e)) ? " — fermez les autres apps et rouvrez-moi." : /fetch|network/i.test(String(e)) ? " — la première fois, il faut du Wi-Fi pour me télécharger." : ""));
@@ -454,7 +508,7 @@ $("fichier").addEventListener("change", async (e) => {
 
 /* ================= Conversation ================= */
 function contexte() {
-  const out = []; let n = 0, lim = MODELES[cle || "leger"].ctx;
+  const out = []; let n = 0, lim = MODELES[cle || "clawd"].ctx;
   for (let i = courante.msgs.length - 1; i >= 0 && out.length < 8; i--) { const m = courante.msgs[i]; n += m.content.length; if (n > lim && out.length) break; out.unshift({ role: m.role, content: m.content }); }
   return out;
 }
@@ -480,18 +534,20 @@ async function envoyer(texte, fichiers, r) {
     const code = veut_code(contenu); let noeud = null, tampon = false;
     const rendre = () => { tampon = false; if (noeud) noeud.data = rep; if (proche()) bas(); };
     try {
+      const M = MODELES[cle];
       const flux = await moteur.chat.completions.create({
-        messages: [{ role: "system", content: SYSTEME + (code ? SYSTEME_CODE : "") }, ...(code ? [] : EXEMPLES), ...contexte()],
-        stream: true, temperature: 0.6, top_p: 0.9, frequency_penalty: 0.5, presence_penalty: 0.2, max_tokens: code ? 900 : 300 });
+        messages: [{ role: "system", content: PERSO[cle] + (code ? SYSTEME_CODE : "") }, ...(code ? [] : EXEMPLES[cle]), ...contexte()],
+        stream: true, temperature: M.temp, top_p: 0.9, frequency_penalty: 0.5, presence_penalty: 0.2, max_tokens: code ? M.motsCode : M.mots });
       marquer(cle);
       for await (const morceau of flux) {
         const t = morceau.choices[0]?.delta?.content || ""; if (!t) continue;
-        if (!noeud) { b.innerHTML = ""; const p = document.createElement("div"); p.className = "flux"; noeud = document.createTextNode(""); p.appendChild(noeud); b.appendChild(p); }
+        if (!noeud) { b.innerHTML = ""; const p = document.createElement("div"); p.className = "flux en-cours"; noeud = document.createTextNode(""); p.appendChild(noeud); b.appendChild(p); }
         rep += t; if (!tampon) { tampon = true; requestAnimationFrame(rendre); }
       }
     } catch (e) { if (!rep) rep = "Désolé, une erreur est survenue : " + (e && e.message ? e.message : e); }
     marquer(null); rep = rep.trim() || "…"; b.innerHTML = miseEnForme(rep); ajouterActions(d, () => b.innerText); bas();
     courante.msgs.push({ role: "assistant", content: rep, texte: rep });
+    if (code && cle === "clawd" && !sessionStorage.getItem("astuce_friday")) { try { sessionStorage.setItem("astuce_friday", "1"); } catch (e) {} info("Astuce : pour le code, Friday 2.0 est bien plus fort. Choisissez-le avec le bouton en bas à gauche de la zone d'écriture."); }
   }
   courante.maj = Date.now(); sauver(); dessinerListe(); occupe = false; majBouton();
 }

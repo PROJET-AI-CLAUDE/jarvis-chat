@@ -1,0 +1,31 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>2048</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#faf8f3;color:#2a2621;font:17px/1.4 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;touch-action:manipulation}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+h1{font:400 24px "Avenir Next",Futura,"Segoe UI",system-ui,sans-serif;letter-spacing:.04em;margin:0}
+.info{color:#7b7368;min-height:1.4em;text-align:center}
+button.b{background:#e07a3f;color:#fff;border:0;border-radius:14px;padding:11px 20px;font-family:inherit;font-weight:600;font-size:16px;box-shadow:0 4px 14px rgba(207,100,40,.3);transition:transform .12s}
+button.b:active{transform:scale(.95)}
+button.b.clair{background:#fff;color:#2a2621;border:1px solid #e6dfd3;box-shadow:none}
+.score{display:flex;gap:18px;color:#7b7368;font-size:15px}.score b{color:#2a2621}
+#g{display:grid;grid-template-columns:repeat(4,70px);grid-gap:8px;background:#e6dfd3;padding:8px;border-radius:14px;touch-action:none}
+.c{width:70px;height:70px;border-radius:10px;background:#f1e8dc;display:flex;align-items:center;justify-content:center;font:700 26px -apple-system,"Segoe UI",sans-serif;transition:background .15s}
+@media(max-width:360px){#g{grid-template-columns:repeat(4,58px)}.c{width:58px;height:58px;font-size:22px}}</style></head><body>
+<h1>2048</h1><div class="score">Score <b id="s">0</b> &nbsp; Record <b id="r">0</b></div><div id="g"></div><div class="info" id="info">Glissez le doigt (ou les flèches) pour fusionner les tuiles.</div><button class="b clair" id="rej">Nouvelle partie</button>
+<script>
+var T,sc,rec=0,fini,G=document.getElementById('g'),C={0:'#f1e8dc',2:'#f6e3cf',4:'#f4d3ae',8:'#f2b179',16:'#ee965f',32:'#ea7b4d',64:'#e5603a',128:'#efd16a',256:'#ecca58',512:'#e9c346',1024:'#e6bc34',2048:'#e3b522'};
+try{rec=+localStorage.getItem('r2048')||0}catch(e){}
+function ajout(){var v=[];for(var i=0;i<16;i++)if(!T[i])v.push(i);if(!v.length)return;T[v[Math.floor(Math.random()*v.length)]]=Math.random()<.9?2:4}
+function dessin(){G.innerHTML='';T.forEach(function(v){var c=document.createElement('div');c.className='c';c.style.background=C[v]||'#d9a520';c.style.color=v>4?'#fff':'#6b5e4f';if(v>=1024)c.style.fontSize='20px';c.textContent=v||'';G.appendChild(c)});document.getElementById('s').textContent=sc;document.getElementById('r').textContent=rec}
+function ligne(l){var a=l.filter(Boolean),o=[];for(var i=0;i<a.length;i++){if(a[i]==a[i+1]){o.push(a[i]*2);sc+=a[i]*2;i++}else o.push(a[i])}while(o.length<4)o.push(0);return o}
+function coup(d){if(fini)return;var N=T.slice(),i,j,l;for(i=0;i<4;i++){l=[];for(j=0;j<4;j++){l.push(d<2?T[i*4+(d?3-j:j)]:T[(d==2?j:3-j)*4+i])}l=ligne(l);for(j=0;j<4;j++){if(d<2)N[i*4+(d?3-j:j)]=l[j];else N[(d==2?j:3-j)*4+i]=l[j]}}
+ if(N.join()==T.join())return;T=N;ajout();if(sc>rec){rec=sc;try{localStorage.setItem('r2048',rec)}catch(e){}}dessin();
+ var vide=T.indexOf(0)>=0,fusion=false;for(i=0;i<16;i++){if((i%4<3&&T[i]==T[i+1])||(i<12&&T[i]==T[i+4]))fusion=true}
+ if(!vide&&!fusion){fini=true;document.getElementById('info').textContent='Partie terminée !'}else if(T.indexOf(2048)>=0){document.getElementById('info').textContent='2048 atteint, bravo !'}}
+function init(){T=Array(16).fill(0);sc=0;fini=false;ajout();ajout();document.getElementById('info').textContent='Glissez le doigt (ou les flèches) pour fusionner les tuiles.';dessin()}
+document.onkeydown=function(e){var k={ArrowLeft:0,ArrowRight:1,ArrowUp:2,ArrowDown:3}[e.key];if(k!==undefined){e.preventDefault();coup(k)}};
+var x0,y0;G.addEventListener('touchstart',function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+G.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;coup(Math.abs(dx)>Math.abs(dy)?(dx<0?0:1):(dy<0?2:3))},{passive:true});
+document.getElementById('rej').onclick=init;init();
+</script></body></html>

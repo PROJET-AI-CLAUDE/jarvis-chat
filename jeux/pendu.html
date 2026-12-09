@@ -1,0 +1,27 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Pendu</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#faf8f3;color:#2a2621;font:17px/1.4 -apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;touch-action:manipulation}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+h1{font:400 24px "Avenir Next",Futura,"Segoe UI",system-ui,sans-serif;letter-spacing:.04em;margin:0}
+.info{color:#7b7368;min-height:1.4em;text-align:center}
+button.b{background:#e07a3f;color:#fff;border:0;border-radius:14px;padding:11px 20px;font-family:inherit;font-weight:600;font-size:16px;box-shadow:0 4px 14px rgba(207,100,40,.3);transition:transform .12s}
+button.b:active{transform:scale(.95)}
+button.b.clair{background:#fff;color:#2a2621;border:1px solid #e6dfd3;box-shadow:none}
+.score{display:flex;gap:18px;color:#7b7368;font-size:15px}.score b{color:#2a2621}
+#m{font:600 34px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.3em;min-height:46px}
+#cl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:380px}
+#cl button{width:38px;height:42px;border:1px solid #e6dfd3;background:#fff;border-radius:10px;font-family:inherit;font-weight:600;font-size:16px;transition:transform .12s,background .2s}
+#cl button:active{transform:scale(.9)}#cl button.ok{background:#d9f0e0;border-color:#9fd3ae}#cl button.ko{background:#f6dcd3;border-color:#e3a998;opacity:.6}
+svg{width:150px;height:150px}svg *{stroke:#2a2621;stroke-width:4;fill:none;stroke-linecap:round}</style></head><body>
+<h1>Pendu</h1><svg viewBox="0 0 100 100"><path d="M10 95H50M30 95V8H70V20"/><g id="p"><circle cx="70" cy="28" r="8"/><path d="M70 36V60"/><path d="M70 42L60 52"/><path d="M70 42L80 52"/><path d="M70 60L61 76"/><path d="M70 60L79 76"/></g></svg>
+<div id="m"></div><div class="info" id="info"></div><div id="cl"></div><button class="b clair" id="rej">Nouvelle partie</button>
+<script>
+var MOTS="ordinateur,bibliotheque,chocolat,montagne,dauphin,parapluie,tortue,fusee,guitare,voiture,jardin,fromage,planete,robot,aventure,tempete,champion,bonheur,pirate,dragon,licorne,horloge,fenetre,lumiere,voyage,musique,cinema,papillon,volcan,tonnerre".split(","),mot,trouve,rate,fini,I=document.getElementById('info');
+function aff(){document.getElementById('m').textContent=mot.split('').map(function(c){return trouve.indexOf(c)>=0?c.toUpperCase():'_'}).join(' ');var g=document.getElementById('p').children;for(var i=0;i<g.length;i++)g[i].style.opacity=i<rate?1:0}
+function init(){mot=MOTS[Math.floor(Math.random()*MOTS.length)];trouve=[];rate=0;fini=false;I.textContent="Trouvez le mot. 6 erreurs maximum.";var c=document.getElementById('cl');c.innerHTML='';
+ 'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function(l){var b=document.createElement('button');b.textContent=l.toUpperCase();b.onclick=function(){if(fini||b.disabled)return;b.disabled=true;
+  if(mot.indexOf(l)>=0){trouve.push(l);b.className='ok'}else{rate++;b.className='ko'}aff();
+  if(mot.split('').every(function(x){return trouve.indexOf(x)>=0})){fini=true;I.textContent='Bravo, vous avez gagné !'}else if(rate>=6){fini=true;I.textContent='Perdu... le mot était « '+mot.toUpperCase()+' ».'}};c.appendChild(b)});aff()}
+document.getElementById('rej').onclick=init;init();
+</script></body></html>
