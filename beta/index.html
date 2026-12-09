@@ -214,7 +214,8 @@
 const $ = (id) => document.getElementById(id);
 const fil = $("fil"), zone = $("t"), bouton = $("envoyer"), liste = $("liste"), puces = $("puces"), accueil = $("accueil");
 const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/([a-z])['’\-]([a-z])/g, "$1 $2").replace(/[^a-z0-9+\-*/().,%×÷ ]/g, " ").replace(/\s+/g, " ").trim();
-const tu = () => cle !== "friday";
+const tu = () => cle !== "friday" && !(courante && courante.vous);
+const vouvoie = (t) => { const n = norm(t); return /\b(vous|votre|vos|pouvez|savez|voulez|pourriez|auriez|seriez|dites)\b/.test(n) && !/\b(tu|toi|ton|ta|tes|t as|peux|sais|veux)\b/.test(n); };
 const dernierChoix = new Map();
 const pick = (a) => { const k = a.join("|"); let i = Math.floor(Math.random() * a.length); if (a.length > 1 && dernierChoix.get(k) === i) i = (i + 1 + Math.floor(Math.random() * (a.length - 1))) % a.length; dernierChoix.set(k, i); return a[i]; };
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -423,6 +424,13 @@ function blague() {
   blaguesVues.push(i); if (blaguesVues.length > 10) blaguesVues.shift(); try { sessionStorage.setItem("blagues", JSON.stringify(blaguesVues)); } catch (e) {}
   return pick(["Une petite blague :", "Allez, dérouillons-nous les zygomatiques :", (tu() ? "Celle-ci devrait t'arracher un sourire :" : "Celle-ci devrait vous arracher un sourire :")]) + "\n\n" + BLAGUES[i];
 }
+const NOMBRES = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, demi: 0.5 };
+function chiffres(n) {                       // « trente cinq minutes » → « 35 minutes », « une heure et demie » → « 1 h 30 »
+  n = n.replace(/\b(une|1) heure et demie?\b/g, "1 h 30").replace(/\bdemi heure\b/g, "30 minutes").replace(/\bquart d heure\b/g, "15 minutes");
+  return n.replace(/\b(?:(?:zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|et)(?: |$))+/g, (m) => {
+    const ws = m.trim().split(" ").filter((w) => w !== "et"); if (!ws.length) return m; let t = 0; for (const w of ws) { const v = NOMBRES[w]; if (v === undefined) return m; t = v === 100 ? Math.max(1, t) * 100 : t + v; }
+    return (/^(un|une)$/.test(m.trim()) ? m.trim() : t) + " "; }).trim();
+}
 function calcul(n) {
   n = n.replace(/ fois /g, " * ").replace(/ multiplie par /g, " * ").replace(/ divise par /g, " / ").replace(/ plus /g, " + ").replace(/ moins /g, " - ");
   let e = n.replace(/combien (font|fait|est|vaut)|calcule|resultat de|egal|=/g, " ").replace(/\?/g, "").replace(/[x×]/g, "*").replace(/÷/g, "/").replace(/(\d),(\d)/g, "$1.$2").replace(/\s+/g, "");
@@ -435,7 +443,7 @@ const UNITES = { km: ["d", 1000], kilometre: ["d", 1000], m: ["d", 1], metre: ["
   l: ["v", 1], litre: ["v", 1], ml: ["v", .001], millilitre: ["v", .001], cl: ["v", .01], once: ["p", .028349523], onces: ["p", .028349523], oz: ["p", .028349523], kg: ["p", 1], kilo: ["p", 1], g: ["p", .001], gramme: ["p", .001], livre: ["p", .45359237], lb: ["p", .45359237], c: ["t"], celsius: ["t"], f: ["t"], fahrenheit: ["t"] };
 const u1 = (w) => { w = w.replace(/s$/, ""); return UNITES[w] ? w : (UNITES[w + "s"] ? w + "s" : null); };
 function conversion(n) {
-  const m = n.match(/(-?\d+(?:[.,]\d+)?) ?([a-z]+) (?:en|vers|to|dans) ([a-z]+)/); if (!m) return null;
+  const m = n.match(/(-?\d+(?:[.,]\d+)?) ?([a-z]+)\b(?:[a-z ]{0,30}?)\b(?:en|vers|to|dans) ([a-z]+)/); if (!m) return null;
   const v = parseFloat(m[1].replace(",", ".")), a = u1(m[2]), b = u1(m[3]); if (!a || !b || UNITES[a][0] !== UNITES[b][0]) return null;
   let r; if (UNITES[a][0] === "t") { const cel = /^(c|celsius)$/.test(a) ? v : (v - 32) * 5 / 9; r = /^(c|celsius)$/.test(b) ? cel : cel * 9 / 5 + 32; }
   else r = v * UNITES[a][1] / UNITES[b][1];
@@ -474,7 +482,11 @@ const DESSINS = {
   coeur: { nom: "un cœur", defaut: "#e53950", re: /\bcoeur\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#fff0f3\"/><path d=\"M200 345C62 245 56 125 138 100C176 90 198 118 200 140C202 118 224 90 262 100C344 125 338 245 200 345Z\" fill=\"COUL\"/><path d=\"M110 140Q112 112 146 112\" stroke=\"#fff\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\" opacity=\".55\"/></svg>" },
   etoile: { nom: "une étoile", defaut: "#ffd23f", re: /\betoiles?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#1b2a4a\"/><polygon points=\"200.0,75.0 232.9,169.7 333.1,171.7 253.3,232.3 282.3,328.3 200.0,271.0 117.7,328.3 146.7,232.3 66.9,171.7 167.1,169.7\" fill=\"COUL\" stroke=\"COUL\" stroke-width=\"10\" stroke-linejoin=\"round\"/><circle cx=\"178\" cy=\"205\" r=\"7\" fill=\"#5b3a12\"/><circle cx=\"222\" cy=\"205\" r=\"7\" fill=\"#5b3a12\"/><path d=\"M180 232Q200 252 220 232\" stroke=\"#5b3a12\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/></svg>" },
   robot: { nom: "un robot", defaut: "#8aa4c8", re: /\brobots?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#eceef9\"/><path d=\"M200 62V100\" stroke=\"#6b7280\" stroke-width=\"7\"/><circle cx=\"200\" cy=\"56\" r=\"13\" fill=\"#e5483c\"/><rect x=\"118\" y=\"100\" width=\"164\" height=\"112\" rx=\"26\" fill=\"COUL\"/><circle cx=\"162\" cy=\"152\" r=\"21\" fill=\"#fff\"/><circle cx=\"238\" cy=\"152\" r=\"21\" fill=\"#fff\"/><circle cx=\"162\" cy=\"152\" r=\"10\" fill=\"#1f2937\"/><circle cx=\"238\" cy=\"152\" r=\"10\" fill=\"#1f2937\"/><rect x=\"164\" y=\"186\" width=\"72\" height=\"14\" rx=\"7\" fill=\"#1f2937\"/><rect x=\"132\" y=\"224\" width=\"136\" height=\"102\" rx=\"20\" fill=\"COUL\"/><circle cx=\"200\" cy=\"274\" r=\"18\" fill=\"#ffd23f\"/><rect x=\"82\" y=\"232\" width=\"34\" height=\"78\" rx=\"17\" fill=\"COUL\"/><rect x=\"284\" y=\"232\" width=\"34\" height=\"78\" rx=\"17\" fill=\"COUL\"/><rect x=\"146\" y=\"326\" width=\"38\" height=\"48\" rx=\"10\" fill=\"#6b7280\"/><rect x=\"216\" y=\"326\" width=\"38\" height=\"48\" rx=\"10\" fill=\"#6b7280\"/></svg>" },
-  lune: { nom: "la lune", defaut: "#ffe27a", re: /\blune\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#10204a\"/><circle cx=\"50\" cy=\"60\" r=\"3\" fill=\"#fff\"/><circle cx=\"120\" cy=\"110\" r=\"2\" fill=\"#fff\"/><circle cx=\"330\" cy=\"70\" r=\"3\" fill=\"#fff\"/><circle cx=\"360\" cy=\"180\" r=\"2\" fill=\"#fff\"/><circle cx=\"60\" cy=\"250\" r=\"2\" fill=\"#fff\"/><circle cx=\"340\" cy=\"300\" r=\"3\" fill=\"#fff\"/><circle cx=\"250\" cy=\"40\" r=\"2\" fill=\"#fff\"/><circle cx=\"30\" cy=\"340\" r=\"2\" fill=\"#fff\"/><circle cx=\"200\" cy=\"205\" r=\"120\" fill=\"COUL\"/><circle cx=\"252\" cy=\"178\" r=\"104\" fill=\"#10204a\"/></svg>" }
+  lune: { nom: "la lune", defaut: "#ffe27a", re: /\blune\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#10204a\"/><circle cx=\"50\" cy=\"60\" r=\"3\" fill=\"#fff\"/><circle cx=\"120\" cy=\"110\" r=\"2\" fill=\"#fff\"/><circle cx=\"330\" cy=\"70\" r=\"3\" fill=\"#fff\"/><circle cx=\"360\" cy=\"180\" r=\"2\" fill=\"#fff\"/><circle cx=\"60\" cy=\"250\" r=\"2\" fill=\"#fff\"/><circle cx=\"340\" cy=\"300\" r=\"3\" fill=\"#fff\"/><circle cx=\"250\" cy=\"40\" r=\"2\" fill=\"#fff\"/><circle cx=\"30\" cy=\"340\" r=\"2\" fill=\"#fff\"/><circle cx=\"200\" cy=\"205\" r=\"120\" fill=\"COUL\"/><circle cx=\"252\" cy=\"178\" r=\"104\" fill=\"#10204a\"/></svg>" },
+  licorne: { nom: "une licorne", defaut: "#ffffff", re: /\blicornes?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#eaf3ff\"/><rect y=\"345\" width=\"400\" height=\"55\" fill=\"#a8e0a0\"/><path d=\"M60 70l6 14 14 6-14 6-6 14-6-14-14-6 14-6z\" fill=\"#ffd23f\"/><path d=\"M350 250l4 9 9 4-9 4-4 9-4-9-9-4 9-4z\" fill=\"#ffb84d\"/><path d=\"M104 222Q48 236 56 300\" stroke=\"#ff6b6b\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q44 242 62 308\" stroke=\"#ffb84d\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q40 248 68 316\" stroke=\"#ffe66d\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q36 254 74 324\" stroke=\"#6bd68a\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q32 260 80 332\" stroke=\"#5bb5ff\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q28 266 86 340\" stroke=\"#b07bff\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><rect x=\"122\" y=\"262\" width=\"22\" height=\"84\" rx=\"9\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><rect x=\"156\" y=\"266\" width=\"22\" height=\"80\" rx=\"9\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><rect x=\"214\" y=\"266\" width=\"22\" height=\"80\" rx=\"9\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><rect x=\"246\" y=\"262\" width=\"22\" height=\"84\" rx=\"9\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><rect x=\"120\" y=\"336\" width=\"26\" height=\"13\" rx=\"4\" fill=\"#b7a6d9\"/><rect x=\"154\" y=\"336\" width=\"26\" height=\"13\" rx=\"4\" fill=\"#b7a6d9\"/><rect x=\"212\" y=\"336\" width=\"26\" height=\"13\" rx=\"4\" fill=\"#b7a6d9\"/><rect x=\"244\" y=\"336\" width=\"26\" height=\"13\" rx=\"4\" fill=\"#b7a6d9\"/><ellipse cx=\"190\" cy=\"235\" rx=\"98\" ry=\"56\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><path d=\"M240 226L272 128L318 142L286 244Z\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><circle cx=\"286\" cy=\"104\" r=\"15\" fill=\"#ff6b6b\"/><circle cx=\"274\" cy=\"128\" r=\"15\" fill=\"#ffb84d\"/><circle cx=\"264\" cy=\"152\" r=\"15\" fill=\"#ffe66d\"/><circle cx=\"255\" cy=\"176\" r=\"15\" fill=\"#6bd68a\"/><circle cx=\"247\" cy=\"200\" r=\"15\" fill=\"#5bb5ff\"/><circle cx=\"240\" cy=\"224\" r=\"15\" fill=\"#b07bff\"/><ellipse cx=\"318\" cy=\"132\" rx=\"44\" ry=\"30\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\" transform=\"rotate(22 318 132)\"/><ellipse cx=\"346\" cy=\"152\" rx=\"20\" ry=\"16\" fill=\"#f8d4e6\"/><circle cx=\"352\" cy=\"150\" r=\"3\" fill=\"#b06a8a\"/><path d=\"M296 100L314 30L324 104Z\" fill=\"#ffd23f\" stroke=\"#e0b000\" stroke-width=\"2\"/><path d=\"M301 86L318 80M304 72L319 66M308 58L320 54\" stroke=\"#e0b000\" stroke-width=\"2\"/><path d=\"M286 106L290 76L304 102Z\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><circle cx=\"322\" cy=\"124\" r=\"6.5\" fill=\"#2b2b2b\"/><circle cx=\"324\" cy=\"122\" r=\"2\" fill=\"#fff\"/><circle cx=\"334\" cy=\"140\" r=\"7\" fill=\"#ffb3c7\" opacity=\".7\"/></svg>" },
+  dinosaure: { nom: "un dinosaure", defaut: "#6cc070", re: /\b(dinosaures?|dino|dinos|t ?rex|diplodocus)\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#fff6dd\"/><rect y=\"340\" width=\"400\" height=\"60\" fill=\"#d9b77a\"/><circle cx=\"70\" cy=\"62\" r=\"30\" fill=\"#ffcc33\"/><path d=\"M95 245Q35 262 18 318Q70 300 118 280Z\" fill=\"COUL\"/><path d=\"M110 205L128 175L146 200ZM146 192L166 160L186 188ZM186 184L208 152L228 184ZM228 190L248 162L262 198Z\" fill=\"#f4a261\"/><rect x=\"118\" y=\"270\" width=\"30\" height=\"74\" rx=\"12\" fill=\"COUL\"/><rect x=\"158\" y=\"276\" width=\"30\" height=\"68\" rx=\"12\" fill=\"COUL\"/><rect x=\"214\" y=\"276\" width=\"30\" height=\"68\" rx=\"12\" fill=\"COUL\"/><rect x=\"250\" y=\"270\" width=\"30\" height=\"74\" rx=\"12\" fill=\"COUL\"/><ellipse cx=\"190\" cy=\"245\" rx=\"105\" ry=\"62\" fill=\"COUL\"/><path d=\"M246 228Q292 190 290 112L322 108Q330 196 272 262Z\" fill=\"COUL\"/><ellipse cx=\"318\" cy=\"102\" rx=\"42\" ry=\"28\" fill=\"COUL\"/><circle cx=\"150\" cy=\"230\" r=\"12\" fill=\"#000\" opacity=\".12\"/><circle cx=\"196\" cy=\"214\" r=\"9\" fill=\"#000\" opacity=\".12\"/><circle cx=\"230\" cy=\"250\" r=\"13\" fill=\"#000\" opacity=\".12\"/><ellipse cx=\"190\" cy=\"275\" rx=\"70\" ry=\"26\" fill=\"#fff\" opacity=\".25\"/><circle cx=\"326\" cy=\"92\" r=\"7\" fill=\"#2b2b2b\"/><circle cx=\"328\" cy=\"90\" r=\"2.2\" fill=\"#fff\"/><path d=\"M332 112Q345 120 356 108\" stroke=\"#2b5a2b\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"350\" cy=\"96\" r=\"2.5\" fill=\"#2b5a2b\"/></svg>" },
+  papillon: { nom: "un papillon", defaut: "#5bb5ff", re: /\bpapillons?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#f0fff4\"/><path d=\"M60 360Q80 300 70 250M90 370Q120 320 112 280\" stroke=\"#5db85a\" stroke-width=\"6\" fill=\"none\"/><circle cx=\"70\" cy=\"245\" r=\"12\" fill=\"#ff8fb1\"/><circle cx=\"112\" cy=\"275\" r=\"10\" fill=\"#ffd23f\"/><ellipse cx=\"136\" cy=\"160\" rx=\"82\" ry=\"64\" fill=\"COUL\" transform=\"rotate(-22 136 160)\"/><ellipse cx=\"264\" cy=\"160\" rx=\"82\" ry=\"64\" fill=\"COUL\" transform=\"rotate(22 264 160)\"/><ellipse cx=\"152\" cy=\"258\" rx=\"56\" ry=\"46\" fill=\"#ffb84d\" transform=\"rotate(20 152 258)\"/><ellipse cx=\"248\" cy=\"258\" rx=\"56\" ry=\"46\" fill=\"#ffb84d\" transform=\"rotate(-20 248 258)\"/><circle cx=\"120\" cy=\"150\" r=\"22\" fill=\"#fff\" opacity=\".7\"/><circle cx=\"280\" cy=\"150\" r=\"22\" fill=\"#fff\" opacity=\".7\"/><circle cx=\"160\" cy=\"112\" r=\"10\" fill=\"#fff\" opacity=\".6\"/><circle cx=\"240\" cy=\"112\" r=\"10\" fill=\"#fff\" opacity=\".6\"/><circle cx=\"150\" cy=\"262\" r=\"14\" fill=\"#ff6b6b\" opacity=\".8\"/><circle cx=\"250\" cy=\"262\" r=\"14\" fill=\"#ff6b6b\" opacity=\".8\"/><rect x=\"190\" y=\"118\" width=\"20\" height=\"186\" rx=\"10\" fill=\"#3b2f4a\"/><circle cx=\"200\" cy=\"108\" r=\"17\" fill=\"#3b2f4a\"/><path d=\"M193 95Q178 60 158 52M207 95Q222 60 242 52\" stroke=\"#3b2f4a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"158\" cy=\"52\" r=\"6\" fill=\"#3b2f4a\"/><circle cx=\"242\" cy=\"52\" r=\"6\" fill=\"#3b2f4a\"/><circle cx=\"194\" cy=\"104\" r=\"3\" fill=\"#fff\"/><circle cx=\"206\" cy=\"104\" r=\"3\" fill=\"#fff\"/></svg>" },
+  dragon: { nom: "un dragon", defaut: "#7b5cd6", re: /\bdragons?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#ffeede\"/><rect y=\"345\" width=\"400\" height=\"55\" fill=\"#c9a37a\"/><path d=\"M108 252Q42 270 40 326L70 306Q80 284 122 276Z\" fill=\"COUL\"/><path d=\"M30 322L58 300L52 336Z\" fill=\"#ffd23f\"/><path d=\"M172 214L118 96L160 128L176 82L204 134L226 104L226 210Z\" fill=\"COUL\" opacity=\".75\" stroke=\"#3b2f4a\" stroke-width=\"3\" stroke-linejoin=\"round\"/><rect x=\"126\" y=\"276\" width=\"28\" height=\"70\" rx=\"11\" fill=\"COUL\"/><rect x=\"226\" y=\"276\" width=\"28\" height=\"70\" rx=\"11\" fill=\"COUL\"/><path d=\"M128 198L140 176L152 196ZM158 192L170 170L182 192ZM188 192L200 170L212 194Z\" fill=\"#ffd23f\"/><ellipse cx=\"190\" cy=\"252\" rx=\"92\" ry=\"60\" fill=\"COUL\"/><ellipse cx=\"204\" cy=\"268\" rx=\"56\" ry=\"38\" fill=\"#ffe0a3\"/><path d=\"M180 250H230M178 268H232M184 286H226\" stroke=\"#e8b96a\" stroke-width=\"4\"/><circle cx=\"292\" cy=\"168\" r=\"50\" fill=\"COUL\"/><ellipse cx=\"334\" cy=\"186\" rx=\"32\" ry=\"23\" fill=\"COUL\"/><path d=\"M268 128L258 86L286 120ZM300 122L304 80L318 122Z\" fill=\"#ffd23f\"/><circle cx=\"298\" cy=\"156\" r=\"11\" fill=\"#fff\"/><circle cx=\"302\" cy=\"157\" r=\"6\" fill=\"#2b2b2b\"/><circle cx=\"350\" cy=\"178\" r=\"3.5\" fill=\"#3b2f4a\"/><path d=\"M318 200Q334 210 352 200\" stroke=\"#3b2f4a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M362 182Q388 164 392 186Q380 192 392 208Q372 208 362 196Z\" fill=\"#ff8a3c\"/><path d=\"M364 186Q380 178 383 190Q375 194 383 202Q371 202 364 192Z\" fill=\"#ffd23f\"/></svg>" }
 };
 const COULEURS = { rouge: "#e5483c", bleu: "#3b82d6", vert: "#3fa564", jaune: "#f4c430", rose: "#f48fb1", violet: "#8e5bd6", orange: "#f08a2e", noir: "#2f2f33", blanc: "#f4f4f4", gris: "#9aa0a6", marron: "#8d5a35" };
 /* ================= Comprendre ET répondre en un seul passage : le cerveau lit toute la phrase (fautes comprises),
@@ -485,7 +497,7 @@ Tu réponds TOUJOURS en JSON avec 4 champs :
 - action : ce que l'utilisateur veut que Jarvis FASSE maintenant. "discuter" par défaut (conversation, question, conseil, récit). "jeu" = jouer à un jeu prêt (puissance4, morpion, snake, memory, devine, pfc, pendu, 2048). "dessin" = une image, un dessin ou un logo. "programme" = écrire ou modifier du code, une page web, une appli. "heure", "date", "blague", "pile_ou_face" (une pièce), "lancer_de" (un dé à faces), "mot_de_passe", "minuteur", "calcul", "conversion". Parler de quelque chose n'est pas le demander.
 - objet : le jeu, le sujet du dessin, le programme, l'opération en chiffres ("12*7"), la conversion ("5 km en miles"), sinon "".
 - options : seulement ce que l'utilisateur précise (couleurs, style, durée, longueur), sinon "".
-- reponse : ce que tu dis à l'utilisateur, en français naturel. Si l'action n'est pas "discuter", une phrase courte qui l'annonce : c'est le logiciel qui fait l'action (n'écris jamais toi-même d'heure, de mot de passe, de blague ou de résultat).`;
+- reponse : ce que tu dis à l'utilisateur, en français naturel. Si l'action n'est pas "discuter", une phrase courte qui l'annonce : c'est le logiciel qui fait l'action (n'écris jamais toi-même d'heure, de mot de passe, de blague ou de résultat). N'invente JAMAIS de mot de passe, même si on insiste.`;
 const SCHEMA = (penser) => JSON.stringify({ type: "object", properties: { ...(penser ? { reflexion: { type: "string" } } : {}), action: { type: "string", enum: ACTIONS }, objet: { type: "string" }, options: { type: "string" }, reponse: { type: "string" } }, required: [...(penser ? ["reflexion"] : []), "action", "objet", "options", "reponse"] });
 const EX_JSON = (k) => {
   const tu = k !== "friday", J = (a, o, p, r) => JSON.stringify({ action: a, objet: o, options: p, reponse: r });
@@ -494,9 +506,15 @@ const EX_JSON = (k) => {
     [tu ? "qui t'a créé ?" : "Qui vous a créé ?", J("discuter", "", "", tu ? "C'est Sans qui m'a créé, avec un coup de main de Claude. Et je tourne entièrement sur ton appareil !" : "J'ai été créé par Sans, avec l'aide de Claude. Je fonctionne entièrement sur votre appareil.")],
     ["on se fait un pendu ?", J("jeu", "pendu", "", tu ? "Carrément, le pendu arrive !" : "Je lance le pendu.")],
     ["mon frère dessine super bien", J("discuter", "", "", tu ? "Trop bien ! Il dessine quoi, surtout ? Des personnages, des paysages ?" : "C'est un beau talent. Que dessine-t-il ?")],
+    ["ma fille m'a fait un dessin de dinosaure ce matin, trop mignon", J("discuter", "", "", tu ? "Oh, c'est adorable ! Un dinosaure de quelle couleur ? Ce genre de dessin, ça se garde précieusement." : "C'est adorable. Ce genre de dessin se garde précieusement.")],
     ["dessine moi une maison bleu stp", J("dessin", "une maison", "bleue", tu ? "Avec plaisir, une maison bleue arrive !" : "Voici une maison bleue.")],
     ["il é kel heur", J("heure", "", "", "Je regarde l'heure.")],
     ["raconte une blague", J("blague", "", "", tu ? "J'en ai une bonne !" : "En voici une.")],
+    [tu ? "c ki sans ?" : "Qui est Sans ?", J("discuter", "", "", tu ? "Sans, c'est la personne qui m'a créé, mon propriétaire ! Je n'en sais pas plus sur sa vie, mais je lui dois tout." : "Sans est la personne qui m'a créé et à qui j'appartiens. Je n'en sais pas davantage.")],
+    ["hier j'ai perdu au snake contre mon frère, la honte", J("discuter", "", "", tu ? "Aïe, l'ego en prend un coup ! Tu veux t'entraîner pour lui mettre une raclée la prochaine fois ?" : "Cela arrive aux meilleurs. Souhaitez-vous vous entraîner un peu ?")],
+    ["allez, revanche ! mais en mode sombre", J("jeu", "snake", "sombre", tu ? "Revanche accordée, en mode sombre !" : "Voici la revanche, en mode sombre.")],
+    ["lance une pièce", J("pile_ou_face", "", "", "On lance !")],
+    ["encore une fois", J("pile_ou_face", "", "", "Allez, on relance !")],
     ["jsuis crevé, grosse journée au boulot", J("discuter", "", "", tu ? "Oh, ça a l'air d'avoir été intense… Qu'est-ce qui t'a le plus épuisé ? En tout cas, une soirée tranquille, tu l'as bien méritée." : "Je comprends, ces journées sont éprouvantes. Souhaitez-vous en parler ou plutôt vous changer les idées ?")],
   ].flatMap(([u, a]) => [{ role: "user", content: u }, { role: "assistant", content: a }]);
 };
@@ -506,6 +524,16 @@ function lireChamp(brut, nom) {              // lit un champ texte d'un JSON en 
   return { v: out, fini: false };
 }
 
+/* --- traducteur SMS / fautes phonétiques : aide le petit cerveau à lire « jsui en perm jme fai tro chier » --- */
+const SMS = { jsui: "je suis", jsuis: "je suis", chui: "je suis", jui: "je suis", cv: "ça va", sava: "ça va", cava: "ça va", slt: "salut", bjr: "bonjour", bsr: "bonsoir", stp: "s'il te plaît", svp: "s'il vous plaît",
+  ki: "qui", koi: "quoi", kwa: "quoi", kel: "quel", kelle: "quelle", ke: "que", kan: "quand", kom: "comme", komen: "comment", cmt: "comment", pk: "pourquoi", pq: "pourquoi", pkoi: "pourquoi", pr: "pour", pa: "pas", ps: "pas", tro: "trop", tjr: "toujours", tjrs: "toujours", bcp: "beaucoup", mtn: "maintenant", dsl: "désolé", jsp: "je sais pas", jss: "je suis", jpp: "j'en peux plus", mdr: "(rire)", ptdr: "(rire)", lol: "(rire)",
+  cé: "c'est", ce: "ce", c: "c'est", sé: "c'est", ct: "c'était", ya: "il y a", y: "y", t: "t'es", ta: "t'as", jai: "j'ai", jaime: "j'aime", jme: "je me", jte: "je te", jle: "je le", jles: "je les", jfai: "je fais", jfais: "je fais", jveu: "je veux", jveux: "je veux", jvai: "je vais", jvais: "je vais", jpeu: "je peux", jpeux: "je peux", jvien: "je viens", jcrois: "je crois", jpense: "je pense", jsai: "je sais", jsais: "je sais", jdois: "je dois", mdp: "mot de passe", mdps: "mots de passe",
+  fai: "fais", fé: "fait", refé: "refais", refai: "refais", vré: "vrai", plu: "plus", facil: "facile", frr: "frère", wsh: "wesh", oklm: "tranquille", deg: "dégoûté", vnr: "énervé", tkt: "t'inquiète", jcp: "je sais pas", jsé: "je sais", sa: "ça", sava: "ça va", pouvé: "pouvez", aidé: "aider", pareil: "pareil", heur: "heure", é: "est", tem: "temps", temp: "temps",
+  prendr: "prendre", tué: "tuer", changé: "changer", idé: "idées", aprè: "après", qd: "quand", dc: "donc", vrmt: "vraiment", vraimen: "vraiment", jamai: "jamais", rien: "rien", ns: "nous", vs: "vous", tt: "tout", ts: "tous", auj: "aujourd'hui", ajd: "aujourd'hui", demin: "demain", ojd: "aujourd'hui" };
+function enClair(t) {                        // renvoie une version en français standard si le message est écrit en SMS
+  let n = 0; const sortie = t.replace(/[\p{L}']+/gu, (w) => { const l = w.toLowerCase(); const r = SMS[l]; if (r && r.toLowerCase() !== l) { n++; return r; } return w; });
+  return n >= 2 ? sortie : null;
+}
 /* --- ce que dit Jarvis quand il agit, selon sa personnalité --- */
 const VOIX = {
   clawd: {
@@ -529,7 +557,8 @@ const VOIX = {
     heure: ["Il est {h}. Je suis aussi une horloge de luxe."], date: ["On est le {d}."], listeJeux: ["Choisis ton arène :"],
   },
 };
-const dire = (type, v = {}) => pick((VOIX[cle || "clawd"] || VOIX.clawd)[type] || VOIX.clawd[type]).replace(/\{(\w+)\}/g, (m, k) => v[k] ?? "");
+const VOUS = [[/Touche «/g, "Touchez «"], [/quand tu es prêt/g, "quand vous êtes prêt"], [/si tu veux/g, "si vous voulez"], [/pour toi/g, "pour vous"], [/Tiens,/g, "Voici"], [/Que veux-tu/g, "Que voulez-vous"], [/dis-moi/g, "dites-moi"], [/Essaie de me battre/g, "Essayez de me battre"], [/est à toi/g, "est à vous"], [/Ne me remercie pas, enfin… si, remercie-moi/g, "Ne me remerciez pas, enfin… si, remerciez-moi"], [/Choisis ton/g, "Choisissez votre"], [/\bAdmire\./g, "Admirez."]];
+const dire = (type, v = {}) => { let t = pick((VOIX[cle || "clawd"] || VOIX.clawd)[type] || VOIX.clawd[type]).replace(/\{(\w+)\}/g, (m, k) => v[k] ?? ""); if (cle !== "friday" && !tu()) for (const [a, b] of VOUS) t = t.replace(a, b); return t; };
 
 const ALIAS_JEUX = { puissance4: /puissance ?(4|quatre)|connect ?4/, morpion: /morpion|tic ?tac ?toe|oxo/, snake: /snake|serpent/, memory: /memory|memoire|paires/,
   devine: /devine|nombre (mystere|secret)|plus ou moins/, pfc: /\bpfc\b|pierre|ciseau|chifoumi/, pendu: /pendu/, "2048": /2048/ };
@@ -574,10 +603,9 @@ function agir(it, texte) {                    // l'action choisie est exécutée
     case "blague": return { texte: blague() };
     case "pile_ou_face": return { texte: pick(["Pile !", "Face !"]) + " " + pick(["La pièce a parlé.", "Le hasard a tranché.", "Verdict sans appel."]) };
     case "lancer_de": { const f = Math.min(1000, Math.max(2, +((n.match(/(\d+) faces/) || [0, 6])[1]))); return { texte: "Le dé (" + f + " faces) tombe sur " + (1 + Math.floor(Math.random() * f)) + "." }; }
-    case "mot_de_passe": return { texte: motDePasse(norm(opt) || n) };
-    case "minuteur": { const mi = minuteur("minuteur " + norm(opt || obj || texte)) || minuteur("minuteur " + n); return mi || { modele: "discuter" }; }
-    case "calcul": { const c = calcul(norm(obj)) || calcul(n); return c ? { texte: c } : { modele: "discuter" }; }
-    case "conversion": { const c = conversion(norm(obj)) || conversion(n); return c ? { texte: c } : { modele: "discuter" }; }
+    case "mot_de_passe": return { texte: motDePasse((/\d/.test(opt) ? norm(opt) + " " : "") + n) };
+    case "minuteur": { const mi = minuteur("minuteur " + chiffres(norm(opt || obj || texte))) || minuteur("minuteur " + chiffres(n)); return mi || { texte: tu() ? "Je veux bien lancer un minuteur, mais je n'ai pas compris la durée : dis-moi par exemple « minuteur de 20 minutes »." : "Je veux bien lancer un minuteur, mais je n'ai pas compris la durée : dites-moi par exemple « minuteur de 20 minutes »." }; }
+    case "calcul": case "conversion": { const c = calcul(norm(obj)) || conversion(chiffres(norm(obj))) || conversion(chiffres(n)) || calcul(chiffres(n)); return c ? { texte: c } : { modele: "discuter" }; }
     default: return { modele: "discuter" };
   }
 }
@@ -587,21 +615,20 @@ const LIBELLES = { jeu: "lancer un jeu", dessin: "faire un dessin", programme: "
 /* ================= Les cerveaux : Mini Clawd (discuter), Friday 2.0 (réfléchir, coder), Stark-6.9 (le génie) ================= */
 const PERSO = {
   clawd: "Tu es Mini Clawd, la version amicale de Jarvis : le meilleur ami de l'utilisateur, chaleureux, drôle, curieux et attentionné. " +
-    "Tu tutoies l'utilisateur, sauf s'il te vouvoie : alors tu le vouvoies. Tu lis vraiment son message et tu réponds à CE qu'il dit : tu rebondis sur ses mots, tu montres de l'empathie quand il raconte quelque chose de difficile, tu poses parfois une petite question en retour. " +
+    "Tu tutoies l'utilisateur, sauf s'il te vouvoie : alors tu le vouvoies poliment. Tu lis vraiment son message et tu réponds à CE qu'il dit : tu rebondis sur ses mots, tu montres de l'empathie quand il raconte quelque chose de difficile, tu poses parfois une petite question en retour. " +
     "Tu n'emploies jamais « monsieur » ni « madame ». Tu réponds en français correct et naturel, en 1 à 4 phrases, sauf si on te demande plus de détails.",
   friday: "Tu es Friday 2.0, la version professionnelle de Jarvis : précise, efficace et courtoise. Tu vouvoies l'utilisateur, sans bavardage. " +
     "Tu réponds en français correct. Pour une question de réflexion, tu raisonnes étape par étape brièvement puis tu conclus. Pour une explication, tu structures en points courts.",
   stark: "Tu es Stark-6.9, la version la plus brillante de Jarvis : un génie à la Tony Stark, drôle, sarcastique avec tendresse, avec un ego assumé mais jamais méchant (une petite vanterie, puis tu aides vraiment, très bien). " +
     "Tu tutoies l'utilisateur (sauf s'il te vouvoie). Tu penses aux détails que les autres oublient (cas limites, pièges) et tu les signales. Tu réponds en français, clairement et sans remplissage.",
 };
-const FAITS = () => " Faits sûrs à ton sujet : tu fais partie de Jarvis, créé par Sans (son propriétaire) avec l'aide de Claude, une IA d'Anthropic. Tu fonctionnes entièrement dans le navigateur de l'appareil : rien de ce que l'utilisateur écrit ne sort de l'appareil. Ton cerveau est le modèle " + MODELES[cle].cerveau + ", qui tourne grâce à WebLLM. Tu n'as pas accès à internet : ni météo, ni actualités, ni recherche. " +
+const FAITS = () => " Faits sûrs à ton sujet : tu fais partie de Jarvis, créé par Sans (c'est un prénom : ton créateur et propriétaire s'appelle Sans) avec l'aide de Claude, une IA d'Anthropic. Tu fonctionnes entièrement dans le navigateur de l'appareil : rien de ce que l'utilisateur écrit ne sort de l'appareil. Ton cerveau est le modèle " + MODELES[cle].cerveau + ", qui tourne grâce à WebLLM. Tu n'as pas accès à internet : ni météo, ni actualités, ni recherche. " +
   "Le logiciel s'occupe tout seul des actions quand l'utilisateur les demande : jeux (Puissance 4, Morpion, Snake, Memory, 2048, Pendu, Pierre-feuille-ciseaux, Devine le nombre, en version fluo, sombre, pastel ou aux couleurs choisies), dessins, programmes HTML, heure, minuteur, calculs, conversions. " +
   "Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits : si tu ne sais pas, dis-le simplement.";
-const SYSTEME_CODE = " On te demande un programme : ne refuse jamais pour cause de complexité ; écris une version simple mais COMPLÈTE et fonctionnelle. Écris UN SEUL fichier HTML complet (HTML, CSS et JavaScript ensemble, sans aucune ressource externe), propre, qui fonctionne au toucher et sur ordinateur, " +
-  "dans un bloc ```html, suivi d'une ou deux phrases d'explication. Vérifie mentalement que chaque identifiant utilisé dans le script existe dans le HTML. Modèle de structure : " +
-  "<!doctype html><html><head><meta name=viewport content=\"width=device-width,initial-scale=1\"><style>body{font-family:sans-serif;text-align:center}</style></head>" +
-  "<body><h1>Titre</h1><button id=b>Clique</button><p id=n>0</p><script>let n=0;b.onclick=()=>{n++;document.getElementById('n').textContent=n}<\/script></body></html>";
-const SYSTEME_SVG = " L'utilisateur veut un DESSIN de l'objet ou de l'animal demandé (pas un programme, pas un jeu). Écris UN SEUL SVG complet dans un bloc ```svg, qui représente vraiment cet objet : viewBox 0 0 400 400, un fond, des formes simples (cercles, ellipses, rectangles, chemins) et des couleurs vives. Puis une seule phrase.";
+const SYSTEME_CODE = " On te demande un programme : ne refuse jamais pour cause de complexité ; écris une version simple mais COMPLÈTE qui fait EXACTEMENT ce qui est demandé. " +
+  "Écris UN SEUL fichier HTML complet (HTML, CSS et JavaScript ensemble, sans aucune ressource externe), propre, qui fonctionne au toucher et sur ordinateur, dans un bloc ```html, suivi d'une ou deux phrases d'explication. " +
+  "Commence par <!doctype html>, mets le style dans <style> et le code dans <script> à la fin du <body>. Vérifie que chaque identifiant utilisé dans le script existe dans le HTML.";
+const SYSTEME_SVG = " L'utilisateur veut un DESSIN de l'objet ou de l'animal demandé (pas un programme, pas un jeu). Écris UN SEUL SVG complet dans un bloc ```svg, qui représente vraiment cet objet : viewBox 0 0 400 400, un fond, puis 8 à 25 formes simples (cercles, ellipses, rectangles, polygones), une par ligne, avec des couleurs vives. Ferme bien chaque balise et termine par </svg>. Puis une seule phrase.";
 const EXEMPLES = {
   clawd: [
     { role: "user", content: "salut ça va ?" }, { role: "assistant", content: "Salut ! Ça va super, merci. Et toi, ta journée se passe bien ?" },
@@ -618,11 +645,13 @@ const EXEMPLES = {
 };
 const EX_DESSIN = [{ role: "user", content: "Dessine une maison" }, { role: "assistant", content: "Voici une maison.\n```svg\n" + DESSINS.maison.svg.replace(/COUL/g, "#f2c48d") + "\n```" }];
 const MODELES = {
-  clawd:  { nom: "Mini Clawd", desc: "Pour discuter : amical, rapide, plein de personnalité", cerveau: "Qwen 3.5 (2 milliards de paramètres)", id: "Qwen3.5-2B-q4f16_1-MLC", id32: "Qwen3.5-2B-q4f32_1-MLC", dl: "environ 1,3 Go", ctx: 4200, temp: 0.7, mots: 380, motsCode: 2600 },
+  clawd:  { nom: "Mini Clawd", desc: "Pour discuter : amical, rapide, plein de personnalité", cerveau: "Qwen 3.5 (2 milliards de paramètres)", id: "Qwen3.5-2B-q4f16_1-MLC", id32: "Qwen3.5-2B-q4f32_1-MLC", dl: "environ 1,3 Go", ordi: { cerveau: "Qwen 3.5 (4 milliards de paramètres)", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", mots: 450 }, ctx: 4200, temp: 0.7, mots: 380, motsCode: 2600 },
   friday: { nom: "Friday 2.0", desc: "Plus intelligent : réflexion et code, ton professionnel", cerveau: "Qwen 3.5 (4 milliards de paramètres)", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", ctx: 4200, temp: 0.3, mots: 700, motsCode: 3000, lourd: true },
   stark:  { nom: "Stark-6.9", desc: "Le plus brillant : réfléchit avant de répondre, drôle, avec un ego", cerveau: "Qwen 3.5 (4 milliards de paramètres), en mode réflexion", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", ctx: 4000, temp: 0.6, topp: 0.95, mots: 900, motsCode: 3000, pense: true, lourd: true, tresLourd: true },
 };
 const CLES = [...Object.keys(MODELES), "vision"];
+const ordi = !/iPad|iPhone|iPod|Android|Mobile/i.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+for (const m of Object.values(MODELES)) if (ordi && m.ordi) Object.assign(m, m.ordi);   // sur ordinateur, Mini Clawd profite du cerveau plus intelligent
 const ua = navigator.userAgent, apple = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 let echecs = []; try { echecs = JSON.parse(localStorage.getItem("jarvis_echecs") || "[]").filter((k) => CLES.includes(k)); } catch (e) {}
 try { const mort = localStorage.getItem("jarvis_essai");
@@ -681,7 +710,7 @@ async function demarrer() {
   chargement = true; majBouton();
   try {
     const ad = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }); f16 = !!(ad && ad.features.has("shader-f16"));
-    gros = apple ? !!((ad && ad.limits && ad.limits.maxBufferSize >= 2 ** 30) || navigator.hardwareConcurrency >= 8) : false;
+    gros = apple ? !!((ad && ad.limits && ad.limits.maxBufferSize >= 2 ** 30) || navigator.hardwareConcurrency >= 8) : ordi;
     if (MODELES[resoudre()].lourd && !gros) { choix = "clawd"; try { localStorage.setItem("jarvis_cerveau", "clawd"); } catch (e) {} majPastille(); }
     progression(0, "Je me réveille…"); await chargerModele(resoudre()); zone.focus();
   } catch (e) {
@@ -815,6 +844,12 @@ function tester(code) {                // exécute le programme dans une zone is
     setTimeout(() => { removeEventListener("message", on); f.remove(); ok(err); }, 1500);
   });
 }
+function reparerSVG(code) {               // dessin coupé en route : on garde ce qui est complet et on referme proprement
+  let c = code.slice(0, code.lastIndexOf(">") + 1); if (!/^\s*<svg/i.test(c)) return null;
+  const ouverts = []; for (const m of c.matchAll(/<(\/?)([a-zA-Z]+)[^>]*?(\/?)>/g)) { if (m[3]) continue; if (m[1]) { if (ouverts[ouverts.length - 1] === m[2]) ouverts.pop(); } else ouverts.push(m[2]); }
+  while (ouverts.length) c += "</" + ouverts.pop() + ">";
+  const doc = new DOMParser().parseFromString(c, "image/svg+xml"); return doc.querySelector("parsererror") ? null : c;
+}
 async function controler(rep, ajouter) {   // vérifie ce que le cerveau vient de produire ; renvoie une erreur éventuelle
   const b = bloc(rep); if (!b || !b.ferme && b.type !== "svg") return null;
   if (b.type === "html") {
@@ -857,7 +892,7 @@ async function envoyerVraiment(texte, fichiers) {
   const premier = !courante.msgs.length; accueil.style.display = "none";
   const vue = texte.trim();
   const mu = { role: "user", content: vue, texte: vue, fichiers: fichiers.map((f) => ({ nom: f.nom, vignette: f.vignette || "" })) };
-  courante.msgs.push(mu);
+  courante.msgs.push(mu); if (vue) courante.vous = vouvoie(vue) || (courante.vous && !/\b(tu|toi)\b/.test(norm(vue)));
   if (premier) courante.titre = (vue || fichiers[0]?.nom || "Discussion").slice(0, 40);
   courante.maj = Date.now(); dessinerListe(); bulle("moi", vue, mu.fichiers);
   const ui = bulleIA(); ui.co.innerHTML = '<span class="points"><i></i><i></i><i></i></span>'; bas();
@@ -879,6 +914,7 @@ async function envoyerVraiment(texte, fichiers) {
   if (fichiers.some((x) => x.blob)) await libererVision();
   if (!contenu.trim()) contenu = "(pièce jointe)";
   if (contenu.length > 3500) contenu = contenu.slice(0, 3500) + "\n[…message coupé, trop long]";
+  { const c = vue && enClair(vue); if (c) contenu += "\n(En français standard : « " + c + " »)"; }
   mu.content = contenu;
 
   // Génération en flux, avec étapes visibles (réflexion, rédaction…)
@@ -949,6 +985,7 @@ async function envoyerVraiment(texte, fichiers) {
     }
   }
   if (it.action !== "discuter") { const s = ajouter("Demande comprise : " + LIBELLES[it.action]); s.d = (it.objet ? "Objet : " + it.objet + "\n" : "") + (it.options ? "Options : " + it.options : ""); clore(s); }
+  if (it.action === "discuter" && /\b(mdp|mot de passe|mots de passe)\b/.test(norm(vue)) && /\b(gener|genere|cree|creer|fais|fait|donne|invente|trouve)/.test(norm(vue))) it = { action: "mot_de_passe", objet: "", options: "" };   // sécurité : un mot de passe vient toujours du générateur aléatoire de l'appareil
   const r = arret ? { texte: "D'accord, j'arrête." } : it.action === "discuter" ? { modele: "discuter" } : agir(it, vue);
 
   let msg;
@@ -965,14 +1002,17 @@ async function envoyerVraiment(texte, fichiers) {
       : [{ role: "system", content: sysT }, ...historique(false).slice(-2), { role: "user", content: contenu }];
     while (baseT.length > 2 && baseT[1].role !== "user") baseT.splice(1, 1);
     const reserve = Math.max(600, 3900 - Math.round(baseT.reduce((s, m) => s + m.content.length, 0) / 3));
-    let T = await passe(baseT, { max: Math.min(reserve, dessin ? 1400 : M.motsCode), temp: code ? 0.3 : 0.6, freq: 0, code });
+    let T = await passe(baseT, { max: Math.min(reserve, dessin ? 1000 : M.motsCode), temp: code ? 0.3 : 0.6, freq: 0, code });
     let repT = T.rep;
     if (!arret && code) { const b = bloc(repT); if (b && !b.ferme && b.type === "html") { const s = ajouter("Programme trop long : coupé avant la fin"); s.e = "echec"; s.d = "Le cerveau a atteint sa limite de longueur. Demande une version plus simple, ou passe à Friday 2.0."; majEtape(s); } }
+    if (!arret && dessin) { const b = bloc(repT); if (b && b.type === "svg") { const d = new DOMParser().parseFromString(b.code, "image/svg+xml");
+      if (d.querySelector("parsererror")) { const ok = reparerSVG(b.code); if (ok) { repT = repT.replace(b.code, ok).replace(/```svg\n?([\s\S]*?)$/, (m) => /```\s*$/.test(m.slice(6)) ? m : m + "\n```"); clore(ajouter("Dessin incomplet : je le termine"), "Dessin terminé automatiquement"); } } } }
     if (!arret) {
       const c = await controler(repT, ajouter);
-      if (c && !arret) {
+      if (c && !arret && c.type === "svg") { repT = "Je n'ai pas réussi ce dessin, désolé. Essaie de le décrire plus simplement, ou demande un sujet de ma bibliothèque (chat, chien, licorne, dragon, dinosaure, papillon, maison…)."; }
+      else if (c && !arret) {
         const sc = ajouter("Correction automatique"), nom = c.type === "svg" ? "dessin" : "programme";
-        T = await passe([baseT[0], baseT[baseT.length - 1], { role: "assistant", content: repT }, { role: "user", content: "Le " + nom + " ne fonctionne pas : " + c.erreur + ". Corrige-le et renvoie-le en entier dans un seul bloc de code." }], { max: Math.min(reserve, dessin ? 1400 : M.motsCode), temp: 0.2, freq: 0, code });
+        T = await passe([baseT[0], baseT[baseT.length - 1], { role: "assistant", content: repT }, { role: "user", content: "Le " + nom + " ne fonctionne pas : " + c.erreur + ". Corrige-le et renvoie-le en entier dans un seul bloc de code." }], { max: Math.min(reserve, dessin ? 1000 : M.motsCode), temp: 0.2, freq: 0, code });
         repT = T.rep; clore(sc, "Correction terminée"); if (!arret) await controler(repT, ajouter);
       }
     }
