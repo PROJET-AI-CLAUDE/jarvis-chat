@@ -11,7 +11,7 @@ button.b.clair{background:#fff;color:#2a2621;border:1px solid #e6dfd3;box-shadow
 .score{display:flex;gap:18px;color:#7b7368;font-size:15px}.score b{color:#2a2621}
 #g{display:grid;grid-template-columns:repeat(4,70px);grid-gap:8px;background:#e6dfd3;padding:8px;border-radius:14px;touch-action:none}
 .c{width:70px;height:70px;border-radius:10px;background:#f1e8dc;display:flex;align-items:center;justify-content:center;font:700 26px -apple-system,"Segoe UI",sans-serif;transition:background .15s}
-@media(max-width:360px){#g{grid-template-columns:repeat(4,58px)}.c{width:58px;height:58px;font-size:22px}}</style></head><body>
+@media(max-width:360px){#g{grid-template-columns:repeat(4,58px)}.c{width:58px;height:58px;font-size:22px}}*{scrollbar-width:none}::-webkit-scrollbar{display:none}</style></head><body>
 <h1>2048</h1><div class="score">Score <b id="s">0</b> &nbsp; Record <b id="r">0</b></div><div id="g"></div><div class="info" id="info">Glissez le doigt (ou les flèches) pour fusionner les tuiles.</div><button class="b clair" id="rej">Nouvelle partie</button>
 <script>
 var T,sc,rec=0,fini,G=document.getElementById('g'),C={0:'#f1e8dc',2:'#f6e3cf',4:'#f4d3ae',8:'#f2b179',16:'#ee965f',32:'#ea7b4d',64:'#e5603a',128:'#efd16a',256:'#ecca58',512:'#e9c346',1024:'#e6bc34',2048:'#e3b522'};
