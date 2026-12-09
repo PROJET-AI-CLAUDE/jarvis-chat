@@ -436,6 +436,7 @@ function chiffres(n) {                       // « trente cinq minutes » → «
     return (/^(un|une)$/.test(m.trim()) ? m.trim() : t) + " "; }).trim();
 }
 function calcul(n) {
+  n = n.replace(/(\d)\s*(mm|cm|km|m|kg|g|l|ml|cl|mo|go|ko|euros?|eur|€|%(?=\s*$))(?![a-z])/g, "$1");
   n = n.replace(/ fois /g, " * ").replace(/ multiplie par /g, " * ").replace(/ divise par /g, " / ").replace(/ plus /g, " + ").replace(/ moins /g, " - ");
   let e = n.replace(/combien (font|fait|est|vaut)|calcule|resultat de|egal|=/g, " ").replace(/\?/g, "").replace(/[x×]/g, "*").replace(/÷/g, "/").replace(/(\d),(\d)/g, "$1.$2").replace(/\s+/g, "");
   if (!/^[\d+\-*/().%]+$/.test(e) || !/\d/.test(e) || !/[+\-*/%]/.test(e) || e.length > 60) return null;
@@ -502,7 +503,7 @@ Tu réponds TOUJOURS en JSON avec 4 champs :
 - action : ce que l'utilisateur veut que Jarvis FASSE maintenant. "discuter" par défaut (conversation, question, conseil, récit). "jeu" = jouer à un jeu prêt : puissance4, morpion, snake (le serpent), memory (retrouver les paires de cartes), devine (le nombre mystère), pfc (pierre-feuille-ciseaux), pendu, 2048 (fusionner les chiffres). Une revanche ou « on rejoue » relance le même jeu. "dessin" = une image, un dessin ou un logo. "programme" = écrire ou modifier du code, une page web, une appli. "heure", "date", "blague", "pile_ou_face" (une pièce), "lancer_de" (un dé à faces), "mot_de_passe", "minuteur", "calcul", "conversion"${internet ? ', "recherche" = une question de culture ou de faits précis (personne, date, lieu, œuvre, histoire, science, définition, chiffre) où vérifier sur Wikipédia rendrait ta réponse plus sûre, "meteo" = le temps qu\'il fait ou fera' : ""}. Parler de quelque chose n'est pas le demander.
 - objet : le jeu, le sujet du dessin, le programme, l'opération complète en chiffres en tenant compte de tout l'énoncé ("12*7"), la conversion ("5 km en miles")${internet ? ", les mots-clés à chercher, la ville de la météo" : ""}, sinon "".
 - options : seulement ce que l'utilisateur précise (couleurs, style, durée, longueur), sinon "".
-- reponse : ce que tu dis à l'utilisateur, en français naturel. Si l'action n'est pas "discuter", une phrase courte qui l'annonce : c'est le logiciel qui fait l'action (n'écris jamais toi-même d'heure, de mot de passe, de blague ou de résultat). N'invente JAMAIS de mot de passe, même si on insiste.`;
+- reponse : ce que tu dis à l'utilisateur, en français naturel. Si l'action n'est pas "discuter", une phrase courte qui l'annonce : c'est le logiciel qui fait l'action (n'écris jamais toi-même d'heure, de mot de passe, de blague ou de résultat). N'invente JAMAIS de mot de passe, même si on insiste. Dans reponse, pour citer quelque chose, utilise « » et jamais de guillemets droits.`;
 const SCHEMA = (penser) => JSON.stringify({ type: "object", properties: { ...(penser ? { reflexion: { type: "string" } } : {}), action: { type: "string", enum: ACTIONS }, objet: { type: "string" }, options: { type: "string" }, reponse: { type: "string" } }, required: [...(penser ? ["reflexion"] : []), "action", "objet", "options", "reponse"] });
 const EX_JSON = (k) => {
   const tu = k !== "friday", J = (a, o, p, r) => JSON.stringify({ action: a, objet: o, options: p, reponse: r });
@@ -515,6 +516,9 @@ const EX_JSON = (k) => {
     ["allez revanche, en mode sombre", J("jeu", "snake", "sombre", tu ? "Revanche accordée, en mode sombre !" : "Voici la revanche, en mode sombre.")],
     ["il é kel heur", J("heure", "", "", "Je regarde l'heure.")],
     ["relance le dé", J("lancer_de", "", "", "On relance !")],
+    ["j'ai 1m50 de corde, je fais 4 morceaux égaux et je perds 2 cm à chaque nœud entre eux, ça fait combien chacun ?", J("calcul", "(150-3*2)/4", "", tu ? "Je calcule ça." : "Je calcule.")],
+    ...(internet ? [["il va pleuvoir demain à brest ?", J("meteo", "Brest", "demain", tu ? "Je regarde la météo de Brest pour demain." : "Je consulte la météo de Brest pour demain.")],
+      ["pourquoi la mer est salée ?", J("recherche", "salinité de la mer origine du sel", "", tu ? "Bonne question, je vérifie !" : "Je vérifie.")]] : []),
   ].flatMap(([u, a]) => [{ role: "user", content: u }, { role: "assistant", content: a }]);
 };
 function lireChamp(brut, nom) {              // lit un champ texte d'un JSON en cours d'écriture (pour l'afficher pendant qu'il s'écrit)
@@ -662,7 +666,7 @@ const PERSO = {
   stark: "Tu es Stark-6.9, la version la plus brillante de Jarvis : un génie à la Tony Stark, drôle, sarcastique avec tendresse, avec un ego assumé mais jamais méchant (une petite vanterie, puis tu aides vraiment, très bien). " +
     "Tu tutoies l'utilisateur (sauf s'il te vouvoie). Tu penses aux détails que les autres oublient (cas limites, pièges) et tu les signales. Tu réponds en français, clairement et sans remplissage.",
 };
-const FAITS = () => " Faits sûrs à ton sujet : tu fais partie de Jarvis, créé par Sans (c'est un prénom : ton créateur et propriétaire s'appelle Sans) avec l'aide de Claude, une IA d'Anthropic. Tu fonctionnes entièrement dans le navigateur de l'appareil : rien de ce que l'utilisateur écrit ne sort de l'appareil. Ton cerveau est le modèle " + MODELES[cle].cerveau + ", qui tourne grâce à WebLLM. Si on te demande qui t'a créé ou fabriqué, réponds toujours : Sans, avec l'aide de Claude. Tu as de bonnes connaissances générales : utilise-les pour répondre (jardinage, cuisine, sciences, histoire…). " + (internet ? "Le logiciel peut chercher sur Wikipédia et donner la météo quand tu choisis ces actions ; tu n'as pas accès à l'actualité du jour. " : "Tu n'as pas internet : pour la météo, l'actualité ou les prix du jour, dis que tu ne peux pas les consulter. ") +
+const FAITS = () => " Faits sûrs à ton sujet : tu fais partie de Jarvis, créé par Sans (c'est un prénom : ton créateur et propriétaire s'appelle Sans) avec l'aide de Claude, une IA d'Anthropic. Tu fonctionnes entièrement dans le navigateur de l'appareil : rien de ce que l'utilisateur écrit ne sort de l'appareil. Ton cerveau est le modèle " + MODELES[cle].cerveau + ", qui tourne grâce à WebLLM. Si on te demande qui t'a créé ou fabriqué, réponds toujours : Sans, avec l'aide de Claude. Tu as de bonnes connaissances générales : utilise-les pour répondre (jardinage, cuisine, sciences, histoire…). " + (internet ? "Le logiciel a accès à Wikipédia (action recherche) et aux vraies prévisions météo (action meteo) : choisis ces actions au lieu de dire que tu ne sais pas. Seule l'actualité du jour t'est inaccessible. " : "Tu n'as pas internet : pour la météo, l'actualité ou les prix du jour, dis que tu ne peux pas les consulter. ") +
   "Le logiciel s'occupe tout seul des actions quand l'utilisateur les demande : jeux (Puissance 4, Morpion, Snake, Memory, 2048, Pendu, Pierre-feuille-ciseaux, Devine le nombre, en version fluo, sombre, pastel ou aux couleurs choisies), dessins, programmes HTML, heure, minuteur, calculs, conversions. " +
   "Tu réponds exactement à ce qui est demandé (si on demande trois éléments, tu en donnes trois). Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits : si tu n'es pas sûr, dis-le simplement.";
 const SYSTEME_CODE = " On te demande un programme : ne refuse jamais pour cause de complexité ; écris une version simple mais COMPLÈTE qui fait EXACTEMENT ce qui est demandé. " +
@@ -1104,7 +1108,7 @@ async function envoyerVraiment(texte, fichiers) {
   } else {                                   // 2c. simple discussion : la réponse est déjà écrite
     rep = rep || "Je n'ai pas réussi à formuler une réponse. Tu peux reformuler ?";
     msg = { role: "assistant", content: rep, texte: rep, action: "discuter" };
-    if (brutJSON && it.action === "discuter") msg.brut = brutJSON;       // mot pour mot : le cerveau reconnaîtra la suite sans tout relire
+    if (brutJSON) msg.brut = brutJSON;       // mot pour mot : le cerveau reconnaîtra la suite sans tout relire
     ui.co.innerHTML = miseEnForme(rep); ajouterActions(ui.d, () => ui.co.innerText); bas();
   }
   msg.etapes = sauverEtapes(); courante.msgs.push(msg);
