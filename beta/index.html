@@ -432,7 +432,7 @@ function calcul(n) {
     return e.replace(/([+\-*/%])/g, " $1 ").replace(/\./g, ",") + " = " + (+v.toFixed(8)).toLocaleString("fr-FR", { maximumFractionDigits: 8 }) + "."; } catch (x) { return null; }
 }
 const UNITES = { km: ["d", 1000], kilometre: ["d", 1000], m: ["d", 1], metre: ["d", 1], cm: ["d", .01], mile: ["d", 1609.344], mille: ["d", 1609.344], pied: ["d", .3048], ft: ["d", .3048], pouce: ["d", .0254],
-  l: ["v", 1], litre: ["v", 1], ml: ["v", .001], millilitre: ["v", .001], cl: ["v", .01], kg: ["p", 1], kilo: ["p", 1], g: ["p", .001], gramme: ["p", .001], livre: ["p", .45359237], lb: ["p", .45359237], c: ["t"], celsius: ["t"], f: ["t"], fahrenheit: ["t"] };
+  l: ["v", 1], litre: ["v", 1], ml: ["v", .001], millilitre: ["v", .001], cl: ["v", .01], once: ["p", .028349523], onces: ["p", .028349523], oz: ["p", .028349523], kg: ["p", 1], kilo: ["p", 1], g: ["p", .001], gramme: ["p", .001], livre: ["p", .45359237], lb: ["p", .45359237], c: ["t"], celsius: ["t"], f: ["t"], fahrenheit: ["t"] };
 const u1 = (w) => { w = w.replace(/s$/, ""); return UNITES[w] ? w : (UNITES[w + "s"] ? w + "s" : null); };
 function conversion(n) {
   const m = n.match(/(-?\d+(?:[.,]\d+)?) ?([a-z]+) (?:en|vers|to|dans) ([a-z]+)/); if (!m) return null;
@@ -479,10 +479,10 @@ const DESSINS = {
 const COULEURS = { rouge: "#e5483c", bleu: "#3b82d6", vert: "#3fa564", jaune: "#f4c430", rose: "#f48fb1", violet: "#8e5bd6", orange: "#f08a2e", noir: "#2f2f33", blanc: "#f4f4f4", gris: "#9aa0a6", marron: "#8d5a35" };
 /* ================= Comprendre ET répondre en un seul passage : le cerveau lit toute la phrase (fautes comprises),
    choisit l'action, puis le logiciel l'exécute précisément ================= */
-const ACTIONS = ["discuter", "jeu", "dessin", "programme", "heure", "date", "blague", "pile_ou_face", "de", "minuteur", "calcul", "conversion", "mot_de_passe"];
+const ACTIONS = ["discuter", "jeu", "dessin", "programme", "heure", "date", "blague", "pile_ou_face", "lancer_de", "minuteur", "calcul", "conversion", "mot_de_passe"];
 const FORMAT = `
 Tu réponds TOUJOURS en JSON avec 4 champs :
-- action : ce que l'utilisateur veut que Jarvis FASSE maintenant. "discuter" par défaut (conversation, question, conseil, récit). "jeu" = jouer à un jeu prêt (puissance4, morpion, snake, memory, devine, pfc, pendu, 2048). "dessin" = une image, un dessin ou un logo. "programme" = écrire ou modifier du code, une page web, une appli. "heure", "date", "blague", "pile_ou_face", "de" (lancer un dé), "mot_de_passe", "minuteur", "calcul", "conversion". Parler de quelque chose n'est pas le demander.
+- action : ce que l'utilisateur veut que Jarvis FASSE maintenant. "discuter" par défaut (conversation, question, conseil, récit). "jeu" = jouer à un jeu prêt (puissance4, morpion, snake, memory, devine, pfc, pendu, 2048). "dessin" = une image, un dessin ou un logo. "programme" = écrire ou modifier du code, une page web, une appli. "heure", "date", "blague", "pile_ou_face" (une pièce), "lancer_de" (un dé à faces), "mot_de_passe", "minuteur", "calcul", "conversion". Parler de quelque chose n'est pas le demander.
 - objet : le jeu, le sujet du dessin, le programme, l'opération en chiffres ("12*7"), la conversion ("5 km en miles"), sinon "".
 - options : seulement ce que l'utilisateur précise (couleurs, style, durée, longueur), sinon "".
 - reponse : ce que tu dis à l'utilisateur, en français naturel. Si l'action n'est pas "discuter", une phrase courte qui l'annonce : c'est le logiciel qui fait l'action (n'écris jamais toi-même d'heure, de mot de passe, de blague ou de résultat).`;
@@ -573,7 +573,7 @@ function agir(it, texte) {                    // l'action choisie est exécutée
     case "date": return { texte: dire("date", { d: new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }) };
     case "blague": return { texte: blague() };
     case "pile_ou_face": return { texte: pick(["Pile !", "Face !"]) + " " + pick(["La pièce a parlé.", "Le hasard a tranché.", "Verdict sans appel."]) };
-    case "de": { const f = Math.min(1000, Math.max(2, +((n.match(/(\d+) faces/) || [0, 6])[1]))); return { texte: "Le dé (" + f + " faces) tombe sur " + (1 + Math.floor(Math.random() * f)) + "." }; }
+    case "lancer_de": { const f = Math.min(1000, Math.max(2, +((n.match(/(\d+) faces/) || [0, 6])[1]))); return { texte: "Le dé (" + f + " faces) tombe sur " + (1 + Math.floor(Math.random() * f)) + "." }; }
     case "mot_de_passe": return { texte: motDePasse(norm(opt) || n) };
     case "minuteur": { const mi = minuteur("minuteur " + norm(opt || obj || texte)) || minuteur("minuteur " + n); return mi || { modele: "discuter" }; }
     case "calcul": { const c = calcul(norm(obj)) || calcul(n); return c ? { texte: c } : { modele: "discuter" }; }
@@ -582,21 +582,21 @@ function agir(it, texte) {                    // l'action choisie est exécutée
   }
 }
 const LIBELLES = { jeu: "lancer un jeu", dessin: "faire un dessin", programme: "écrire un programme", heure: "donner l'heure", date: "donner la date", blague: "raconter une blague",
-  pile_ou_face: "jouer à pile ou face", de: "lancer un dé", minuteur: "lancer un minuteur", calcul: "faire un calcul", conversion: "faire une conversion", mot_de_passe: "créer un mot de passe" };
+  pile_ou_face: "jouer à pile ou face", lancer_de: "lancer un dé", minuteur: "lancer un minuteur", calcul: "faire un calcul", conversion: "faire une conversion", mot_de_passe: "créer un mot de passe" };
 
 /* ================= Les cerveaux : Mini Clawd (discuter), Friday 2.0 (réfléchir, coder), Stark-6.9 (le génie) ================= */
 const PERSO = {
   clawd: "Tu es Mini Clawd, la version amicale de Jarvis : le meilleur ami de l'utilisateur, chaleureux, drôle, curieux et attentionné. " +
-    "Tu tutoies l'utilisateur. Tu lis vraiment son message et tu réponds à CE qu'il dit : tu rebondis sur ses mots, tu montres de l'empathie quand il raconte quelque chose de difficile, tu poses parfois une petite question en retour. " +
+    "Tu tutoies l'utilisateur, sauf s'il te vouvoie : alors tu le vouvoies. Tu lis vraiment son message et tu réponds à CE qu'il dit : tu rebondis sur ses mots, tu montres de l'empathie quand il raconte quelque chose de difficile, tu poses parfois une petite question en retour. " +
     "Tu n'emploies jamais « monsieur » ni « madame ». Tu réponds en français correct et naturel, en 1 à 4 phrases, sauf si on te demande plus de détails.",
   friday: "Tu es Friday 2.0, la version professionnelle de Jarvis : précise, efficace et courtoise. Tu vouvoies l'utilisateur, sans bavardage. " +
     "Tu réponds en français correct. Pour une question de réflexion, tu raisonnes étape par étape brièvement puis tu conclus. Pour une explication, tu structures en points courts.",
   stark: "Tu es Stark-6.9, la version la plus brillante de Jarvis : un génie à la Tony Stark, drôle, sarcastique avec tendresse, avec un ego assumé mais jamais méchant (une petite vanterie, puis tu aides vraiment, très bien). " +
-    "Tu tutoies l'utilisateur. Tu penses aux détails que les autres oublient (cas limites, pièges) et tu les signales. Tu réponds en français, clairement et sans remplissage.",
+    "Tu tutoies l'utilisateur (sauf s'il te vouvoie). Tu penses aux détails que les autres oublient (cas limites, pièges) et tu les signales. Tu réponds en français, clairement et sans remplissage.",
 };
-const FAITS = " Faits sûrs à ton sujet : tu fais partie de Jarvis, créé par Sans (son propriétaire) avec l'aide de Claude, une IA d'Anthropic. Tu fonctionnes entièrement dans le navigateur de l'appareil : rien de ce que l'utilisateur écrit ne sort de l'appareil. " +
+const FAITS = () => " Faits sûrs à ton sujet : tu fais partie de Jarvis, créé par Sans (son propriétaire) avec l'aide de Claude, une IA d'Anthropic. Tu fonctionnes entièrement dans le navigateur de l'appareil : rien de ce que l'utilisateur écrit ne sort de l'appareil. Ton cerveau est le modèle " + MODELES[cle].cerveau + ", qui tourne grâce à WebLLM. Tu n'as pas accès à internet : ni météo, ni actualités, ni recherche. " +
   "Le logiciel s'occupe tout seul des actions quand l'utilisateur les demande : jeux (Puissance 4, Morpion, Snake, Memory, 2048, Pendu, Pierre-feuille-ciseaux, Devine le nombre, en version fluo, sombre, pastel ou aux couleurs choisies), dessins, programmes HTML, heure, minuteur, calculs, conversions. " +
-  "Dans cette discussion, tu ne peux afficher ni image ni jeu : ne prétends jamais avoir dessiné ou lancé quelque chose. Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits : si tu ne sais pas, dis-le simplement.";
+  "Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits : si tu ne sais pas, dis-le simplement.";
 const SYSTEME_CODE = " On te demande un programme : ne refuse jamais pour cause de complexité ; écris une version simple mais COMPLÈTE et fonctionnelle. Écris UN SEUL fichier HTML complet (HTML, CSS et JavaScript ensemble, sans aucune ressource externe), propre, qui fonctionne au toucher et sur ordinateur, " +
   "dans un bloc ```html, suivi d'une ou deux phrases d'explication. Vérifie mentalement que chaque identifiant utilisé dans le script existe dans le HTML. Modèle de structure : " +
   "<!doctype html><html><head><meta name=viewport content=\"width=device-width,initial-scale=1\"><style>body{font-family:sans-serif;text-align:center}</style></head>" +
@@ -618,9 +618,9 @@ const EXEMPLES = {
 };
 const EX_DESSIN = [{ role: "user", content: "Dessine une maison" }, { role: "assistant", content: "Voici une maison.\n```svg\n" + DESSINS.maison.svg.replace(/COUL/g, "#f2c48d") + "\n```" }];
 const MODELES = {
-  clawd:  { nom: "Mini Clawd", desc: "Pour discuter : amical, rapide, plein de personnalité", id: "Qwen3.5-2B-q4f16_1-MLC", id32: "Qwen3.5-2B-q4f32_1-MLC", dl: "environ 1,3 Go", ctx: 4200, temp: 0.7, mots: 380, motsCode: 2600 },
-  friday: { nom: "Friday 2.0", desc: "Plus intelligent : réflexion et code, ton professionnel", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", ctx: 4200, temp: 0.3, mots: 700, motsCode: 3000, lourd: true },
-  stark:  { nom: "Stark-6.9", desc: "Le plus brillant : réfléchit avant de répondre, drôle, avec un ego", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", ctx: 4000, temp: 0.6, topp: 0.95, mots: 900, motsCode: 3000, pense: true, lourd: true, tresLourd: true },
+  clawd:  { nom: "Mini Clawd", desc: "Pour discuter : amical, rapide, plein de personnalité", cerveau: "Qwen 3.5 (2 milliards de paramètres)", id: "Qwen3.5-2B-q4f16_1-MLC", id32: "Qwen3.5-2B-q4f32_1-MLC", dl: "environ 1,3 Go", ctx: 4200, temp: 0.7, mots: 380, motsCode: 2600 },
+  friday: { nom: "Friday 2.0", desc: "Plus intelligent : réflexion et code, ton professionnel", cerveau: "Qwen 3.5 (4 milliards de paramètres)", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", ctx: 4200, temp: 0.3, mots: 700, motsCode: 3000, lourd: true },
+  stark:  { nom: "Stark-6.9", desc: "Le plus brillant : réfléchit avant de répondre, drôle, avec un ego", cerveau: "Qwen 3.5 (4 milliards de paramètres), en mode réflexion", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", ctx: 4000, temp: 0.6, topp: 0.95, mots: 900, motsCode: 3000, pense: true, lourd: true, tresLourd: true },
 };
 const CLES = [...Object.keys(MODELES), "vision"];
 const ua = navigator.userAgent, apple = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -934,7 +934,7 @@ async function envoyerVraiment(texte, fichiers) {
   }
 
   // 1. Le cerveau lit le message, décide de l'action et répond (un seul passage)
-  const sys = PERSO[cle] + FAITS + FORMAT;
+  const sys = PERSO[cle] + FAITS() + FORMAT;
   const base = [{ role: "system", content: sys }, ...EX_JSON(cle), ...historique(true), { role: "user", content: contenu }];
   const penserOK = !!M.pense && (vitesse[cle] === undefined || vitesse[cle] >= 30);   // la réflexion seulement si l'appareil est assez rapide
   let R = await passe(base, { json: true, penser: penserOK, max: penserOK ? 1100 : M.mots });
