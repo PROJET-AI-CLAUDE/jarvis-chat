@@ -1,0 +1,1163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<base href="../">
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<meta name="theme-color" content="#faf8f3">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
+<title>Jarvis</title>
+<style>
+  :root { --fond: #faf8f3; --carte: #ffffff; --bord: #e6dfd3; --texte: #2a2621; --doux: #7b7368; --accent: #e07a3f; --accent2: #c9622a;
+    --moi: #f2e7da; --lateral: #f4efe6; --sans: -apple-system, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    --serif: "Avenir Next", "Avenir", Futura, "Century Gothic", "Segoe UI", system-ui, sans-serif; --amical: ui-rounded, "SF Pro Rounded", "Avenir Next", "Nunito", "Segoe UI", system-ui, sans-serif; --ressort: cubic-bezier(.32, .72, 0, 1); color-scheme: light; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; scrollbar-width: none; -ms-overflow-style: none; }
+  *::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font: 17px/1.6 var(--sans); }
+  body { display: flex; height: 100dvh; overflow: hidden; }
+  button { font-family: inherit; cursor: pointer; color: inherit; }
+  .presse { transition: transform .22s var(--ressort), background-color .2s, border-color .2s, box-shadow .2s, opacity .2s; }
+  .presse:active { transform: scale(.955); transition-duration: .08s; }
+
+  #lateral { width: 280px; flex: none; background: var(--lateral); border-right: 1px solid var(--bord); display: flex; flex-direction: column; z-index: 20;
+    padding: calc(env(safe-area-inset-top) + 16px) 12px calc(env(safe-area-inset-bottom) + 12px); transition: margin-left .42s var(--ressort), transform .42s var(--ressort); }
+  body.ferme #lateral { margin-left: -281px; }
+  .marque { font: 500 17px var(--serif); text-transform: uppercase; letter-spacing: .32em; margin: 4px 8px 16px; color: var(--accent2); }
+  #nouveau { width: 100%; text-align: left; background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 11px 14px; font-size: 15.5px; box-shadow: 0 1px 2px rgba(120,80,40,.05); }
+  #nouveau:hover { border-color: #d9c9b3; box-shadow: 0 4px 14px rgba(120,80,40,.09); }
+  .etiq { font-size: 12.5px; color: var(--doux); margin: 18px 10px 6px; letter-spacing: .02em; }
+  #liste { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .conv { display: flex; align-items: center; gap: 2px; border-radius: 12px; padding: 0 4px 0 12px; margin-bottom: 2px; transition: background-color .2s; }
+  .conv:hover { background: rgba(224,122,63,.07); }
+  .conv.actif { background: var(--moi); }
+  .conv .ti { flex: 1; min-width: 0; padding: 10px 0; font-size: 15px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .conv .x { flex: none; width: 32px; height: 32px; border: 0; background: none; color: var(--doux); font-size: 15px; border-radius: 9px; opacity: 0; }
+  .conv:hover .x, .conv.actif .x { opacity: 1; }
+  @media (hover: none) { .conv .x { opacity: 1; } }
+  .conv .x:hover, .conv .x:active { background: #ecd9c4; color: var(--accent2); }
+  #vide { color: var(--doux); font-size: 14px; padding: 8px 12px; }
+  #toutsupp { background: none; border: 0; color: var(--doux); font-size: 13.5px; padding: 10px; text-align: left; border-radius: 10px; }
+  #internet { background: none; border: 0; color: var(--doux); font-size: 13.5px; padding: 10px; text-align: left; border-radius: 10px; }
+  #internet:hover { background: rgba(224,122,63,.07); }
+  #toutsupp:hover { background: rgba(224,122,63,.07); color: var(--accent2); }
+  #voile { display: none; }
+  @media (max-width: 820px) {
+    #lateral { position: fixed; top: 0; bottom: 0; left: 0; box-shadow: 8px 0 40px rgba(60,40,20,.18); }
+    body.ferme #lateral { margin-left: 0; transform: translateX(-104%); box-shadow: none; }
+    #voile { display: block; position: fixed; inset: 0; z-index: 10; background: rgba(40,30,20,.3); opacity: 1; transition: opacity .35s var(--ressort); }
+    body.ferme #voile { opacity: 0; pointer-events: none; }
+  }
+
+  #principal { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100dvh; position: relative; }
+  header { display: flex; align-items: center; gap: 6px; padding: calc(env(safe-area-inset-top) + 8px) 12px 6px; }
+  #menu { background: none; border: 0; width: 40px; height: 40px; border-radius: 12px; font-size: 20px; line-height: 1; color: var(--texte); }
+  #menu:hover { background: var(--moi); }
+  #titre { flex: 1; min-width: 0; font: 400 15px var(--serif); letter-spacing: .04em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; color: var(--doux); }
+  #titre.nom { text-transform: uppercase; letter-spacing: .32em; font-size: 14px; font-weight: 500; color: var(--accent2); }
+  .cale { width: 40px; flex: none; }
+  #fil { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 20px 24px; }
+  #fil > div { max-width: 740px; margin-left: auto; margin-right: auto; }
+
+  #accueil { text-align: center; padding-top: min(14vh, 120px); }
+  #accueil .astre { width: 44px; height: 44px; margin: 0 auto 14px; color: var(--accent); animation: tourne 1.2s var(--ressort) both; }
+  #accueil h2 { font: 300 clamp(26px, 5vw, 38px)/1.25 var(--serif); letter-spacing: .01em; margin: 0 0 8px; animation: monte .8s var(--ressort) both .1s; }
+  #accueil p { color: var(--doux); margin: 0 0 24px; animation: monte .8s var(--ressort) both .18s; }
+  @keyframes tourne { from { transform: rotate(-90deg) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes monte { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+  .msg { margin: 16px auto; display: flex; flex-direction: column; animation: monte .45s var(--ressort) both; }
+  .sans-anim .msg { animation: none; }
+  .msg.moi { align-items: flex-end; }
+  .msg.moi .b { font-family: var(--amical); background: var(--moi); padding: 10px 16px; border-radius: 20px 20px 6px 20px; max-width: 88%; }
+  .msg.moi .txt { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.moi .pj { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .msg.moi .pj span { background: rgba(255,255,255,.75); border-radius: 10px; padding: 2px 10px; font-size: 14px; }
+  .msg.moi .pj img { height: 80px; border-radius: 12px; }
+  .msg.ia .b { font-family: var(--amical); font-weight: 400; font-size: 17.5px; line-height: 1.7; overflow-wrap: anywhere; }
+  .msg.ia .flux.en-cours::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 5px; border-radius: 50%; background: var(--accent); vertical-align: -1px; animation: respire 1s ease-in-out infinite; }
+  @keyframes respire { 50% { transform: scale(.55); opacity: .5; } }
+  .msg.ia .flux { white-space: pre-wrap; }
+  .msg.info { align-items: center; }
+  .msg.info .b { color: var(--doux); font-size: 15px; text-align: center; max-width: 560px; white-space: pre-wrap; }
+  .actions { margin-top: 6px; display: flex; gap: 4px; opacity: 0; transition: opacity .25s; }
+  .msg.ia:hover .actions, .msg.ia:last-child .actions { opacity: 1; }
+  @media (hover: none) { .actions { opacity: 1; } }
+  .actions button { background: none; border: 0; color: var(--doux); font: 13.5px var(--sans); padding: 4px 10px; border-radius: 9px; }
+  .actions button:hover { background: var(--moi); color: var(--texte); }
+  .b pre { background: #f4ede3; border: 1px solid var(--bord); border-radius: 12px; padding: 12px 14px; overflow-x: auto; font: 13.5px/1.5 ui-monospace, Menlo, Consolas, monospace; margin: 8px 0; }
+  .b code { background: #f4ede3; border-radius: 6px; padding: 1px 6px; font: .88em ui-monospace, Menlo, Consolas, monospace; }
+  .b pre code { background: none; padding: 0; }
+  .points { display: inline-flex; gap: 5px; padding: 10px 2px; }
+  .points i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: saut 1.2s ease-in-out infinite; }
+  .points i:nth-child(2) { animation-delay: .16s; } .points i:nth-child(3) { animation-delay: .32s; }
+  @keyframes saut { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+  .carte-jeu { display: flex; align-items: center; gap: 12px; background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; padding: 12px 14px; margin-top: 10px; max-width: 420px; box-shadow: 0 2px 12px rgba(120,80,40,.06); font-family: var(--sans); }
+  .carte-jeu b { flex: 1; font-weight: 600; font-size: 16px; }
+  .sources { margin-top: 10px; font-size: 13.5px; color: var(--doux); font-family: var(--sans); } .sources a { color: var(--accent2); }
+  .carte-jeu .code-jeu { background: transparent; color: var(--doux, #7b7368); box-shadow: none; border: 1px solid var(--bord); font-weight: 500; }
+  .carte-jeu button, .code .apercu { background: var(--accent); color: #fff; border: 0; border-radius: 12px; padding: 8px 16px; font: 600 14.5px var(--sans); box-shadow: 0 4px 12px rgba(201,98,42,.28); }
+  .code { margin: 10px 0; }
+  .code .apercu { display: block; margin: 0 0 6px auto; }
+  .code pre { margin: 0; max-height: 240px; }
+  .liste-jeux { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-family: var(--sans); }
+  .liste-jeux button { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 8px 14px; font-size: 15px; }
+  .liste-jeux button:hover { border-color: var(--accent); }
+
+  #charge { display: none; width: calc(100% - 40px); max-width: 740px; margin: 0 auto 10px; background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; padding: 12px 16px; box-shadow: 0 4px 18px rgba(120,80,40,.08); animation: monte .45s var(--ressort) both; }
+  #charge p { margin: 8px 0 0; font-size: 14px; color: var(--doux); line-height: 1.4; }
+  #charge .barre { height: 6px; background: #f1e6d8; border-radius: 6px; overflow: hidden; }
+  #charge .barre i { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--accent); transition: width .5s var(--ressort); }
+
+  #zone { width: calc(100% - 32px); max-width: 740px; margin: 0 auto; padding-bottom: calc(env(safe-area-inset-bottom) + 12px); position: relative; }
+  #f { background: var(--carte); border: 1px solid var(--bord); border-radius: 28px; padding: 12px 12px 10px 16px; box-shadow: 0 6px 24px rgba(120,80,40,.09); transition: box-shadow .3s var(--ressort), border-color .3s; }
+  #f:focus-within { border-color: #dcbfa4; box-shadow: 0 10px 34px rgba(201,98,42,.14); }
+  #puces { display: none; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }
+  #puces span { background: var(--moi); border-radius: 14px; padding: 3px 4px 3px 12px; font-size: 14px; display: flex; align-items: center; gap: 2px; max-width: 100%; animation: monte .3s var(--ressort) both; }
+  #puces span b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #puces button { border: 0; background: none; color: var(--doux); font-size: 15px; padding: 0 8px; }
+  #t { display: block; width: 100%; resize: none; border: 0; background: none; color: var(--texte); font: 17px/1.5 var(--sans); max-height: 170px; outline: none; padding: 2px 0 6px; }
+  #barre { display: flex; align-items: center; gap: 6px; }
+  #joindre { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--bord); background: none; color: var(--doux); font: 300 26px/1 var(--sans); padding: 0 0 3px; }
+  #joindre:hover { background: var(--moi); color: var(--accent2); }
+  #micro { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--bord); background: none; color: var(--doux); padding: 0; display: flex; align-items: center; justify-content: center; }
+  #micro svg { width: 18px; height: 18px; }
+  #micro:hover { background: var(--moi); color: var(--accent2); }
+  #micro.actif { background: var(--accent); border-color: var(--accent); color: #fff; animation: ecoute 1.2s ease-in-out infinite; }
+  @keyframes ecoute { 0% { box-shadow: 0 0 0 0 rgba(224,122,63,.5); } 100% { box-shadow: 0 0 0 12px rgba(224,122,63,0); } }
+  #modele { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 0; background: none; border-radius: 12px; font-size: 14.5px; color: var(--doux); }
+  #modele:hover, #modele[aria-expanded="true"] { background: var(--moi); color: var(--texte); }
+  #modele svg { width: 12px; height: 12px; transition: transform .3s var(--ressort); } #modele[aria-expanded="true"] svg { transform: rotate(180deg); }
+  #barre .ressort { flex: 1; }
+  #envoyer { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 20px; line-height: 1; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(201,98,42,.3); }
+  #envoyer:hover:not(:disabled) { background: var(--accent2); }
+  #envoyer:disabled { opacity: .35; box-shadow: none; }
+  #envoyer .stop { width: 12px; height: 12px; border-radius: 3px; background: #fff; display: none; }
+  #envoyer.arret .fleche { display: none; } #envoyer.arret .stop { display: block; }
+
+  #pop { position: absolute; left: 4px; bottom: calc(100% - env(safe-area-inset-bottom) - 6px); min-width: 280px; max-width: calc(100vw - 40px); background: var(--carte); border: 1px solid var(--bord); border-radius: 18px; padding: 6px;
+    box-shadow: 0 16px 50px rgba(60,40,20,.2); transform-origin: 20px 100%; transform: scale(.92) translateY(8px); opacity: 0; pointer-events: none; transition: transform .32s var(--ressort), opacity .2s; z-index: 15; }
+  #pop.ouvert { transform: none; opacity: 1; pointer-events: auto; }
+  #pop button { display: flex; width: 100%; text-align: left; background: none; border: 0; border-radius: 13px; padding: 10px 12px; gap: 10px; align-items: flex-start; }
+  #pop button:hover { background: var(--moi); }
+  #pop .tx { flex: 1; font-size: 15.5px; line-height: 1.3; } #pop .tx small { display: block; color: var(--doux); font-size: 13px; margin-top: 2px; }
+  #pop .coche { width: 18px; color: var(--accent2); font-size: 16px; padding-top: 1px; visibility: hidden; } #pop button.actif .coche { visibility: visible; }
+
+  #ecran { position: fixed; inset: 0; z-index: 50; background: var(--fond); display: flex; flex-direction: column; transform: translateY(100%); transition: transform .5s var(--ressort); visibility: hidden; }
+  #ecran.ouvert { transform: none; visibility: visible; }
+  #ecran .haut { display: flex; align-items: center; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; border-bottom: 1px solid var(--bord); }
+  #ecran .haut span { flex: 1; font: 400 16px var(--serif); letter-spacing: .06em; }
+  #ecran .haut button { background: var(--accent); color: #fff; border: 0; border-radius: 12px; padding: 8px 16px; font: 600 15px var(--sans); }
+  #ecran iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+  .etapes { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; font-family: var(--sans); }
+  .etapes:empty { display: none; }
+  .etapes .etape { border: 1px solid var(--bord); background: #fff; border-radius: 14px; padding: 7px 12px; font-size: 14px; color: var(--doux); animation: monte .35s var(--ressort) both; max-width: 100%; }
+  .etape .ligne { display: flex; align-items: center; gap: 9px; cursor: default; }
+  .etape.avec .ligne { cursor: pointer; }
+  .etape .lib { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .etape .chev { width: 12px; height: 12px; opacity: 0; transition: transform .3s var(--ressort); flex: none; }
+  .etape.avec .chev { opacity: .7; } .etape.ouvert .chev { transform: rotate(180deg); }
+  .etape .ico { width: 14px; height: 14px; flex: none; border-radius: 50%; display: inline-block; position: relative; }
+  .etape.en-cours .ico { border: 2px solid #f1d9c4; border-top-color: var(--accent); animation: tourne2 .8s linear infinite; }
+  .etape.fini .ico { background: #e6f2e8; } .etape.fini .ico::after { content: ""; position: absolute; left: 4px; top: 1.5px; width: 3px; height: 6px; border: solid #2f8f4e; border-width: 0 1.8px 1.8px 0; transform: rotate(40deg); }
+  .etape.echec .ico { background: #f8dfd6; } .etape.echec .ico::after { content: "!"; position: absolute; inset: 0; text-align: center; font: 700 10px/14px var(--sans); color: #c0472a; }
+  .etape.echec { color: #a8452c; }
+  .etape .det { display: none; margin: 8px 0 2px; padding: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 var(--sans); color: var(--doux); background: none; border: 0; }
+  .etape.ouvert .det { display: block; }
+  @keyframes tourne2 { to { transform: rotate(360deg); } }
+  .dessin { margin: 10px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .dessin img { width: min(100%, 380px); border-radius: 16px; border: 1px solid var(--bord); background: #fff; display: block; }
+  .dessin .enreg { background: none; border: 0; color: var(--doux); font: 13.5px var(--sans); padding: 4px 10px; border-radius: 9px; }
+  .dessin .enreg:hover { background: var(--moi); color: var(--texte); }
+</style>
+</head>
+<body>
+<div id="voile"></div>
+<div id="ecran"><div class="haut"><span id="titre-ecran">Programme</span><button id="fermer" type="button" class="presse">Fermer</button></div></div>
+<aside id="lateral">
+  <div class="marque">Jarvis</div>
+  <button id="nouveau" type="button" class="presse">+ Nouvelle discussion</button>
+  <div class="etiq">Récents</div>
+  <div id="liste"></div>
+  <button id="internet" type="button" class="presse"></button>
+  <button id="toutsupp" type="button" class="presse">Tout supprimer</button>
+</aside>
+<div id="principal">
+  <header><button id="menu" type="button" class="presse" aria-label="Historique">☰</button><div id="titre" class="nom">Jarvis</div><span class="cale"></span></header>
+  <div id="fil">
+    <div id="accueil">
+      <svg class="astre" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="M24 2c1.2 9.6 5.8 18.4 22 22-16.2 3.6-20.8 12.4-22 22-1.2-9.6-5.8-18.4-22-22C18.2 20.4 22.8 11.6 24 2z"/></svg>
+      <h2 id="salut"></h2><p>Je suis Jarvis, votre assistant. Je tourne entièrement sur cet appareil.</p>
+    </div>
+  </div>
+  <div id="charge"><div class="barre"><i></i></div><p></p></div>
+  <div id="zone">
+    <div id="pop" role="menu"></div>
+    <form id="f">
+      <div id="puces"></div>
+      <textarea id="t" rows="1" placeholder="Comment puis-je vous aider ?" enterkeyhint="send"></textarea>
+      <div id="barre">
+        <button id="joindre" type="button" class="presse" aria-label="Joindre un fichier">+</button>
+        <input id="fichier" type="file" multiple hidden accept="image/*,text/*,.txt,.md,.csv,.json,.js,.py,.html,.css,.xml,.log,.ts,.java,.c,.cpp,.sh">
+        <button id="micro" type="button" class="presse" aria-label="Dicter avec la voix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button id="modele" type="button" class="presse" aria-expanded="false"><span id="nom-modele">Mini Clawd</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l4-4 4 4"/></svg></button>
+        <span class="ressort"></span>
+        <button id="envoyer" type="submit" class="presse" aria-label="Envoyer"><span class="fleche">↑</span><span class="stop"></span></button>
+      </div>
+    </form>
+  </div>
+</div>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const fil = $("fil"), zone = $("t"), bouton = $("envoyer"), liste = $("liste"), puces = $("puces"), accueil = $("accueil");
+const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/([a-z])['’\-]([a-z])/g, "$1 $2").replace(/[^a-z0-9+\-*/().,%×÷ ]/g, " ").replace(/\s+/g, " ").trim();
+const tu = () => cle !== "friday" && !(courante && courante.vous);
+const vouvoie = (t) => { const n = norm(t); return /\b(vous|votre|vos|pouvez|savez|voulez|pourriez|auriez|seriez|dites)\b/.test(n) && !/\b(tu|toi|ton|ta|tes|t as|peux|sais|veux)\b/.test(n); };
+const dernierChoix = new Map();
+const pick = (a) => { const k = a.join("|"); let i = Math.floor(Math.random() * a.length); if (a.length > 1 && dernierChoix.get(k) === i) i = (i + 1 + Math.floor(Math.random() * (a.length - 1))) % a.length; dernierChoix.set(k, i); return a[i]; };
+const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+/* ================= Accueil ================= */
+const SALUTS = {
+  matin: ["Debout de bonne heure ?", "Le café est prêt ?", "Bien dormi ?", "Le soleil se lève, et nous aussi.", "Une belle journée s'annonce."],
+  midi: ["Une pause déjeuner studieuse ?", "Bon appétit. Que puis-je faire pour vous ?", "Midi sonne : de quoi parle-t-on ?"],
+  apres: ["Un après-midi productif ?", "L'heure du goûter et des bonnes idées.", "Je suis tout ouïe."],
+  soir: ["Bonsoir. Une journée bien remplie ?", "La soirée est à nous.", "Un petit moment de calme ? Je suis là."],
+  nuit: ["Encore debout ? Je ne dirai rien.", "Les meilleures idées arrivent la nuit.", "Les yeux ouverts à cette heure ? Je vous tiens compagnie."],
+  tous: ["Au rapport !", "À votre service, et en ami.", "Une idée de génie en route ?", "Que fabriquons-nous aujourd'hui ?", "Ravi de vous retrouver."]
+};
+function saluer() {
+  const h = new Date().getHours(), k = h < 5 || h >= 23 ? "nuit" : h < 11 ? "matin" : h < 14 ? "midi" : h < 18 ? "apres" : "soir";
+  $("salut").textContent = pick([...SALUTS[k], ...SALUTS[k], ...SALUTS.tous]);
+}
+
+/* ================= Discussions (historique) ================= */
+let convs = [], courante = null;
+try { convs = JSON.parse(localStorage.getItem("jarvis_convs") || "[]"); } catch (e) {}
+courante = convs.find((c) => c.id === localStorage.getItem("jarvis_courante")) || convs[0] || null;
+function sauver() {
+  try { localStorage.setItem("jarvis_convs", JSON.stringify(convs)); localStorage.setItem("jarvis_courante", courante ? courante.id : ""); }
+  catch (e) { try { convs.forEach((c) => c.msgs.forEach((m) => { (m.fichiers || []).forEach((f) => delete f.vignette); delete m.etapes; })); localStorage.setItem("jarvis_convs", JSON.stringify(convs)); } catch (e2) {} }
+}
+function nouvelleConv() { courante = { id: "c" + Date.now().toString(36), titre: "Nouvelle discussion", maj: Date.now(), msgs: [] }; convs.unshift(courante); sauver(); }
+function majTitre() { const t = $("titre"), v = !courante || !courante.msgs.length; t.textContent = v ? "Jarvis" : courante.titre; t.className = v ? "nom" : ""; }
+function dessinerListe() {
+  liste.innerHTML = "";
+  if (!convs.length) { const v = document.createElement("div"); v.id = "vide"; v.textContent = "Aucune discussion pour l'instant."; liste.appendChild(v); }
+  [...convs].sort((x, y) => y.maj - x.maj).forEach((c) => {
+    const d = document.createElement("div"); d.className = "conv" + (courante && c.id === courante.id ? " actif" : "");
+    const t = document.createElement("div"); t.className = "ti"; t.textContent = c.titre; t.addEventListener("click", () => ouvrir(c.id));
+    const x = document.createElement("button"); x.className = "x presse"; x.type = "button"; x.textContent = "✕"; x.setAttribute("aria-label", "Supprimer");
+    x.addEventListener("click", (e) => { e.stopPropagation(); supprimer(c.id); });
+    d.append(t, x); liste.appendChild(d);
+  });
+  majTitre();
+}
+function ouvrir(id) { if (occupe) return; courante = convs.find((c) => c.id === id) || courante; sauver(); afficherTout(); dessinerListe(); if (innerWidth <= 820) document.body.classList.add("ferme"); }
+function supprimer(id) { if (occupe) return; convs = convs.filter((c) => c.id !== id); if (courante && courante.id === id) courante = convs[0] || null; sauver(); afficherTout(); dessinerListe(); }
+
+/* ================= Affichage ================= */
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const unesc = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+function dessinHtml(code) {
+  const brut = unesc(code).trim();
+  return `<div class="dessin"><img alt="Dessin" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(brut)}"><button class="enreg presse" type="button">Enregistrer l'image</button></div>`;
+}
+function miseEnForme(t) {
+  if (((t.match(/```/g) || []).length) % 2) t += "\n```";
+  let h = esc(t);
+  h = h.replace(/```(\w*)[^\n]*\n?([\s\S]*?)```/g, (m, l, c) => /^svg$/i.test(l) || /^\s*&lt;svg/i.test(c) ? dessinHtml(c)
+    : (/^html?$/i.test(l) || /^\s*(&lt;!doctype|&lt;html)/i.test(c)) ? `<div class="code"><button class="apercu presse" type="button">Ouvrir ce programme</button><pre>${c}</pre></div>` : `<pre>${c}</pre>`);
+  h = h.replace(/(^|\n)\s*(&lt;svg[\s\S]*?&lt;\/svg&gt;)/g, (m, a, c) => a + dessinHtml(c));
+  return h.replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<i>$2</i>")
+    .replace(/\n/g, "<br>").replace(/<pre>([\s\S]*?)<\/pre>/g, (m, c) => "<pre>" + c.replace(/<br>/g, "\n") + "</pre>");
+}
+const proche = () => fil.scrollHeight - fil.scrollTop - fil.clientHeight < 160;
+const bas = () => { fil.scrollTop = fil.scrollHeight; };
+
+/* --- étapes visibles (réflexion, rédaction, test…) : elles reflètent ce que la page fait réellement --- */
+const CHEV = '<svg class="chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l4 4 4-4"/></svg>';
+function creerEtape(s) {
+  const e = document.createElement("div"); e.innerHTML = '<div class="ligne"><i class="ico"></i><span class="lib"></span>' + CHEV + '</div><pre class="det"></pre>';
+  e.querySelector(".ligne").addEventListener("click", () => { if (s.d) e.classList.toggle("ouvert"); });
+  s.el = e; majEtape(s); return e;
+}
+function majEtape(s) {
+  const e = s.el; if (!e) return;
+  e.className = "etape " + s.e + (e.classList.contains("ouvert") ? " ouvert" : "") + (s.d ? " avec" : "");
+  e.querySelector(".lib").textContent = s.l; const d = e.querySelector(".det"); if (s.d !== undefined && d.textContent !== s.d) { d.textContent = s.d; if (s.e === "en-cours" && e.classList.contains("ouvert")) d.scrollTop = d.scrollHeight; }
+}
+function ajouterActions(d, texte) {
+  const a = document.createElement("div"); a.className = "actions";
+  const c = document.createElement("button"); c.type = "button"; c.className = "presse"; c.textContent = "Copier";
+  c.addEventListener("click", async () => { try { await navigator.clipboard.writeText(texte()); c.textContent = "Copié"; setTimeout(() => (c.textContent = "Copier"), 1400); } catch (e) { c.textContent = "Impossible"; } });
+  a.appendChild(c); d.appendChild(a);
+}
+function ajouterJeux(b, m) {
+  if (m.jeu && JEUX[m.jeu]) { const k = JEUX[m.jeu]; const c = document.createElement("div"); c.className = "carte-jeu"; c.innerHTML = "<b></b><button type='button' class='presse code-jeu'>Copier le code</button><button type='button' class='presse jouer'>Jouer</button>"; const d = m.options ? decrireOptions(m.options) : ""; c.querySelector("b").textContent = k.nom + (d ? " · " + d : "");
+    c.querySelector(".jouer").addEventListener("click", () => ouvrirJeu(m.jeu, m.options));
+    c.querySelector(".code-jeu").addEventListener("click", async (e) => { const bt = e.currentTarget; try { await navigator.clipboard.writeText(await codeJeu(m.jeu, m.options)); bt.textContent = "Code copié"; } catch (x) { bt.textContent = "Impossible"; } setTimeout(() => (bt.textContent = "Copier le code"), 1600); });
+    b.appendChild(c); }
+  if (m.liste) { const l = document.createElement("div"); l.className = "liste-jeux";
+    Object.entries(JEUX).forEach(([id, k]) => { const x = document.createElement("button"); x.type = "button"; x.className = "presse"; x.textContent = k.nom; x.addEventListener("click", () => ouvrirJeu(id)); l.appendChild(x); }); b.appendChild(l); }
+}
+function bulleIA(m) {
+  const d = document.createElement("div"); d.className = "msg ia"; const b = document.createElement("div"); b.className = "b";
+  const et = document.createElement("div"); et.className = "etapes"; const co = document.createElement("div"); co.className = "corps"; b.append(et, co); d.appendChild(b); fil.appendChild(d);
+  if (m) { (m.etapes || []).forEach((s) => et.appendChild(creerEtape({ ...s }))); const t = (m.texte ?? m.content ?? "").replace(/\[\[jeu:[a-z0-9]+\]\]/g, "").trim(); if (t) co.innerHTML = miseEnForme(t); ajouterJeux(co, m); ajouterSources(co, m); if (t || m.jeu || m.liste) ajouterActions(d, () => co.innerText); }
+  return { d, b, et, co };
+}
+function bulle(qui, texte, fichiers, m) {
+  if (qui === "ia") { const u = bulleIA(m || { texte }); bas(); return u; }
+  const d = document.createElement("div"); d.className = "msg " + qui;
+  const b = document.createElement("div"); b.className = "b"; d.appendChild(b);
+  if (qui === "moi") {
+    if (fichiers && fichiers.length) { const g = document.createElement("div"); g.className = "pj";
+      fichiers.forEach((f) => { if (f.vignette) { const i = document.createElement("img"); i.src = f.vignette; g.appendChild(i); } else { const sp = document.createElement("span"); sp.textContent = f.nom; g.appendChild(sp); } });
+      b.appendChild(g); }
+    if (texte) { const t = document.createElement("div"); t.className = "txt"; t.textContent = texte; b.appendChild(t); }
+  } else b.textContent = texte;
+  fil.appendChild(d); bas(); return { d, b };
+}
+function afficherTout() {
+  [...fil.children].forEach((n) => { if (n !== accueil) n.remove(); });
+  const vide = !courante || !courante.msgs.length; accueil.style.display = vide ? "" : "none"; if (vide) saluer();
+  fil.classList.add("sans-anim");
+  if (!vide) courante.msgs.forEach((m) => (m.role === "user" ? bulle("moi", m.texte ?? m.content, m.fichiers) : bulleIA(m)));
+  bas(); requestAnimationFrame(() => fil.classList.remove("sans-anim")); majTitre();
+}
+function progression(p, texte) { const c = $("charge"); c.style.display = "block"; c.querySelector("i").style.width = Math.round(p * 100) + "%"; c.querySelector("p").textContent = texte; }
+function info(texte) { accueil.style.display = "none"; return bulle("info", texte); }
+
+/* ================= Petits jeux prêts à jouer (aucune attente) ================= */
+const JEUX = {
+  puissance4: { nom: "Puissance 4", re: /puissance ?(4|quatre)/ },
+  morpion: { nom: "Morpion", re: /morpion|tic.?tac.?toe/ },
+  snake: { nom: "Snake", re: /\bsnake\b|jeu du serpent|^un serpent$/ },
+  memory: { nom: "Memory", re: /\bmemory\b|jeu de (memoire|paires)|\bpaires\b/ },
+  devine: { nom: "Devine le nombre", re: /devine (le )?nombre|nombre (mystere|secret)|jeu du plus ou moins|^devine$/ },
+  pfc: { nom: "Pierre Feuille Ciseaux", re: /pierre.{0,4}(feuille|papier).{0,4}ciseaux|chifoumi/ },
+  pendu: { nom: "Pendu", re: /\bpendu\b/ },
+  "2048": { nom: "2048", re: /\b2048\b/ },
+};
+/* ================= Styles des jeux : « pions fluo », « fond noir », « en pastel », couleurs au choix ================= */
+const BASE_JEU = { fond: "#faf8f3", texte: "#2a2621", doux: "#7b7368", bord: "#e6dfd3", surface: "#fff", accent: "#e07a3f", accentFonce: "#cf6428", ombre: "rgba(207,100,40,.3)", j1: "#e8503f", j2: "#f5c33b", plateau: "#2f6fe0", ombrePlateau: "rgba(47,111,224,.35)" };
+const THEMES_JEU = {
+  sombre: { nom: "sombre", fond: "#16151b", texte: "#f2efe9", doux: "#a39d93", bord: "#2f2d36", surface: "#211f28", accent: "#e07a3f", accentFonce: "#f09455", ombre: "rgba(0,0,0,.45)", plateau: "#2a3f8f", ombrePlateau: "rgba(0,0,0,.5)" },
+  fluo: { nom: "fluo", fond: "#07060d", texte: "#f4f3ff", doux: "#9d9bc0", bord: "#2a2745", surface: "#12101f", accent: "#39ff14", accentFonce: "#00f5d4", ombre: "rgba(57,255,20,.55)", j1: "#ff2bd6", j2: "#d4ff00", plateau: "#1b0f45", ombrePlateau: "rgba(0,245,212,.55)", lueur: true },
+  pastel: { nom: "pastel", fond: "#fdf8fb", texte: "#4a4458", doux: "#948ca3", bord: "#ece3f0", surface: "#fff", accent: "#b9a2e8", accentFonce: "#9f86db", ombre: "rgba(159,134,219,.3)", j1: "#f7a1c4", j2: "#9fd8f0", plateau: "#cbbcf2", ombrePlateau: "rgba(159,134,219,.35)" },
+};
+function optionsJeu(texte) {               // « des pions fluorescents », « fond noir », « serpent bleu », « pions vert et violet »…
+  const n = norm(texte || ""), o = {};
+  if (/fluo|neon|phospho|lumineu|brill|lueur|glow/.test(n)) o.theme = "fluo";
+  else if (/sombre|noir|nuit|dark|fonce/.test(n)) o.theme = "sombre";
+  else if (/pastel|doux|douce|clair/.test(n)) o.theme = "pastel";
+  const cs = []; for (const w of n.split(" ")) { const c = Object.entries(COULEURS).find(([m]) => w === m || w === m + "s" || w === m + "e" || w === m + "es"); if (c && !cs.includes(c[1])) cs.push(c[1]); }
+  if (o.theme === "sombre") { const i = cs.indexOf(COULEURS.noir); if (i >= 0) cs.splice(i, 1); }
+  if (cs[0]) o.j1 = cs[0]; if (cs[1]) o.j2 = cs[1];
+  return o;
+}
+function decrireOptions(o) {
+  const t = [];
+  if (o.theme === "fluo") t.push("version fluo"); else if (o.theme === "sombre") t.push("version sombre"); else if (o.theme === "pastel") t.push("version pastel");
+  const nomC = (h) => (Object.entries(COULEURS).find(([, v]) => v === h) || [""])[0];
+  if (o.j1) t.push("en " + nomC(o.j1) + (o.j2 ? " et " + nomC(o.j2) : ""));
+  return t.join(", ");
+}
+const TEINTES_CLAIRES = ["#f1e8dc", "#f6e3cf", "#fdecd9", "#f6dcd3", "#d9f0e0", "#f4d3ae", "#e3a998", "#9fd3ae"];
+function habillerJeu(code, o, id) {         // remplace la palette d'origine du jeu par celle demandée
+  if (!o || (!o.theme && !o.j1)) return code;
+  const T = { ...BASE_JEU, ...(THEMES_JEU[o.theme] || {}) }; if (o.j1) { T.accent = o.j1; T.accentFonce = o.j1; if (id !== "snake") T.j1 = o.j1; } if (o.j2) T.j2 = o.j2;
+  const carte = {}; for (const k of Object.keys(BASE_JEU)) carte[BASE_JEU[k].toLowerCase()] = T[k];
+  carte["#ffffff"] = T.surface;
+  if (o.theme === "sombre" || o.theme === "fluo") { TEINTES_CLAIRES.forEach((c, i) => { carte[c] = ["#2c2a3a", "#34304a", "#3a3352", "#3d2f45", "#24382d", "#433a2c", "#5a3a46", "#2f5a3e"][i]; }); carte["#6b5e4f"] = "#ece8f7"; }
+  const motif = new RegExp(Object.keys(carte).map((c) => c.replace(/[().]/g, "\\$&")).sort((a, b) => b.length - a.length).join("|") + "(?![0-9a-f])", "gi");
+  let sortie = code.replace(motif, (m) => carte[m.toLowerCase()] || m);
+  if (T.lueur) {
+    const css = `<style>h1{text-shadow:0 0 14px ${T.accent}}button.b:not(.clair){box-shadow:0 0 18px ${T.accent}!important;color:#07060d!important}button.b.clair{color:${T.texte}!important}
+.c{overflow:visible!important}.c i.j{box-shadow:0 0 16px 4px ${T.j1}}.c i.a{box-shadow:0 0 16px 4px ${T.j2}}#plateau{box-shadow:0 0 26px ${T.ombrePlateau}!important;border:2px solid #00f5d4}
+canvas{box-shadow:0 0 24px ${T.ombre}!important}.carte,.case,.cell,.tuile{box-shadow:0 0 10px ${T.ombre}}</style>`;
+    const lueurCanvas = `<script>(function(){var P=CanvasRenderingContext2D.prototype,f=P.fill,fr=P.fillRect;P.fill=function(){this.shadowColor=this.fillStyle;this.shadowBlur=14;return f.apply(this,arguments)};P.fillRect=function(){if(this.fillStyle!=="${T.surface}"&&this.fillStyle!=="${T.fond}"){this.shadowColor=this.fillStyle;this.shadowBlur=14}else this.shadowBlur=0;return fr.apply(this,arguments)}})()<\/script>`;
+    sortie = /<\/head>/i.test(sortie) ? sortie.replace(/<\/head>/i, css + lueurCanvas + "</head>") : css + lueurCanvas + sortie;
+  }
+  return sortie;
+}
+async function codeJeu(id, o) { const rep = await fetch("./jeux/" + id + ".html"); if (!rep.ok) throw 0; return habillerJeu(await rep.text(), o, id); }
+async function ouvrirJeu(id, o) {
+  try { const code = await codeJeu(id, o); $("titre-ecran").textContent = JEUX[id].nom; ouvrirEcran(code); }
+  catch (e) { info("Je n'arrive pas à ouvrir ce jeu : il faut une connexion la première fois."); }
+}
+const CSP_SANS_RESEAU = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:\">";
+function ouvrirEcran(code) {
+  const ecran = $("ecran"); ecran.querySelector("iframe")?.remove();
+  const STYLE = "<style>*{scrollbar-width:none}::-webkit-scrollbar{display:none}</style>";
+  const cadre = document.createElement("iframe"); cadre.setAttribute("sandbox", "allow-scripts"); cadre.srcdoc = CSP_SANS_RESEAU + (/<head[^>]*>/i.test(code) ? code.replace(/<head[^>]*>/i, (m) => m + STYLE) : /<html[^>]*>/i.test(code) ? code.replace(/<html[^>]*>/i, (m) => m + STYLE) : STYLE + code);
+  ecran.appendChild(cadre); ecran.classList.add("ouvert");
+}
+$("fermer").addEventListener("click", () => { const ec = $("ecran"); ec.classList.remove("ouvert"); setTimeout(() => ec.querySelector("iframe")?.remove(), 500); });
+
+/* ================= Réflexes : seulement les tâches exactes, où un modèle se tromperait ================= */
+const BLAGUES = [
+  "Pourquoi les plongeurs plongent-ils toujours en arrière ? Parce que sinon ils tomberaient dans le bateau.",
+  "Quel est le comble pour un électricien ? De ne pas être au courant.",
+  "Pourquoi les poissons n'aiment pas jouer au tennis ? Ils ont peur du filet.",
+  "Quel est le comble pour un jardinier ? De raconter des salades.",
+  "Pourquoi le livre de maths est-il triste ? Il a trop de problèmes.",
+  "Quel est l'animal le plus rapide ? Le pou, il est toujours en tête.",
+  "Que fait une fraise sur un cheval ? Tagada, tagada !",
+  "Pourquoi les mathématiciens aiment-ils les forêts ? À cause des racines.",
+  "Pourquoi l'ordinateur est-il allé chez le médecin ? Il avait un virus.",
+  "Que dit un 0 à un 8 ? « Jolie ceinture ! »",
+  "Pourquoi les fantômes sont-ils de mauvais menteurs ? On voit à travers eux.",
+  "Pourquoi les développeurs confondent-ils Halloween et Noël ? Parce que Oct 31 = Déc 25.",
+  "Quel est le sport préféré des insectes ? Le cricket.",
+  "Pourquoi Iron Man ne perd-il jamais son téléphone ? Parce que Jarvis sait toujours où il est.",
+  "Un homme entre dans une bibliothèque et demande un burger. « Ici, c'est une bibliothèque, monsieur. » Alors il chuchote : « Un burger, s'il vous plaît. »",
+  "Que dit un fromage quand il se regarde dans une glace ? « Hal-loumi ! »",
+];
+let blaguesVues = []; try { blaguesVues = JSON.parse(sessionStorage.getItem("blagues") || "[]"); } catch (e) {}
+function blague() {
+  let i, n = 0; do { i = Math.floor(Math.random() * BLAGUES.length); n++; } while (blaguesVues.includes(i) && n < 40);
+  blaguesVues.push(i); if (blaguesVues.length > 10) blaguesVues.shift(); try { sessionStorage.setItem("blagues", JSON.stringify(blaguesVues)); } catch (e) {}
+  return pick(["Une petite blague :", "Allez, dérouillons-nous les zygomatiques :", (tu() ? "Celle-ci devrait t'arracher un sourire :" : "Celle-ci devrait vous arracher un sourire :")]) + "\n\n" + BLAGUES[i];
+}
+const NOMBRES = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, demi: 0.5 };
+function chiffres(n) {                       // « trente cinq minutes » → « 35 minutes », « une heure et demie » → « 1 h 30 »
+  n = n.replace(/\b(une|1) heure et demie?\b/g, "1 h 30").replace(/\bdemi heure\b/g, "30 minutes").replace(/\bquart d heure\b/g, "15 minutes");
+  return n.replace(/\b(?:(?:zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|et)(?: |$))+/g, (m) => {
+    const ws = m.trim().split(" ").filter((w) => w !== "et"); if (!ws.length) return m; let t = 0; for (const w of ws) { const v = NOMBRES[w]; if (v === undefined) return m; t = v === 100 ? Math.max(1, t) * 100 : t + v; }
+    return (/^(un|une)$/.test(m.trim()) ? m.trim() : t) + " "; }).trim();
+}
+function calcul(n) {
+  n = n.replace(/ fois /g, " * ").replace(/ multiplie par /g, " * ").replace(/ divise par /g, " / ").replace(/ plus /g, " + ").replace(/ moins /g, " - ");
+  let e = n.replace(/combien (font|fait|est|vaut)|calcule|resultat de|egal|=/g, " ").replace(/\?/g, "").replace(/[x×]/g, "*").replace(/÷/g, "/").replace(/(\d),(\d)/g, "$1.$2").replace(/\s+/g, "");
+  if (!/^[\d+\-*/().%]+$/.test(e) || !/\d/.test(e) || !/[+\-*/%]/.test(e) || e.length > 60) return null;
+  if (/\*\*/.test(e) || /[+\-*/%]{3,}/.test(e)) return null;
+  try { const v = Function('"use strict";return (' + e.replace(/%(?![\d(])/g, "/100") + ")")(); if (typeof v !== "number") return null; if (!isFinite(v)) return "On ne peut pas diviser par zéro, même moi.";
+    return e.replace(/([+\-*/%])/g, " $1 ").replace(/\./g, ",") + " = " + (+v.toFixed(8)).toLocaleString("fr-FR", { maximumFractionDigits: 8 }) + "."; } catch (x) { return null; }
+}
+const UNITES = { km: ["d", 1000], kilometre: ["d", 1000], m: ["d", 1], metre: ["d", 1], cm: ["d", .01], mile: ["d", 1609.344], mille: ["d", 1609.344], pied: ["d", .3048], ft: ["d", .3048], pouce: ["d", .0254],
+  l: ["v", 1], litre: ["v", 1], ml: ["v", .001], millilitre: ["v", .001], cl: ["v", .01], once: ["p", .028349523], onces: ["p", .028349523], oz: ["p", .028349523], kg: ["p", 1], kilo: ["p", 1], g: ["p", .001], gramme: ["p", .001], livre: ["p", .45359237], lb: ["p", .45359237], c: ["t"], celsius: ["t"], f: ["t"], fahrenheit: ["t"] };
+const u1 = (w) => { w = w.replace(/s$/, ""); return UNITES[w] ? w : (UNITES[w + "s"] ? w + "s" : null); };
+function conversion(n) {
+  const m = n.match(/(-?\d+(?:[.,]\d+)?) ?([a-z]+)\b(?:[a-z ]{0,30}?)\b(?:en|vers|to|dans) ([a-z]+)/); if (!m) return null;
+  const v = parseFloat(m[1].replace(",", ".")), a = u1(m[2]), b = u1(m[3]); if (!a || !b || UNITES[a][0] !== UNITES[b][0]) return null;
+  let r; if (UNITES[a][0] === "t") { const cel = /^(c|celsius)$/.test(a) ? v : (v - 32) * 5 / 9; r = /^(c|celsius)$/.test(b) ? cel : cel * 9 / 5 + 32; }
+  else r = v * UNITES[a][1] / UNITES[b][1];
+  const nomU = (w) => ({ c: "°C", f: "°F", celsius: "°C", fahrenheit: "°F" }[w] || w);
+  return m[1] + " " + nomU(m[2]) + " = " + (+r.toFixed(4)).toLocaleString("fr-FR", { maximumFractionDigits: 4 }) + " " + nomU(m[3]) + ".";
+}
+function bip() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); g.gain.value = .15; o.frequency.value = 880; o.start(); o.stop(c.currentTime + .6); } catch (e) {} try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} }
+function minuteur(n) {
+  const hm = n.match(/(\d+) ?h(?:eures?)? ?(\d{1,2})(?: ?min(?:utes?)?)?\b/), m = hm ? null : n.match(/(\d+) ?(heures?|h|minutes?|min|secondes?|sec|s)\b/);
+  if ((!m && !hm) || !/(\bminuteur\b|\bchrono\b|compte a rebours|^(rappelle|previens|reveille) moi|^(peux tu |tu peux )?me (rappeler|prevenir|reveiller))/.test(n)) return null;
+  const q = hm ? +hm[1] : +m[1], u = hm ? "h" : m[2][0], ms = hm ? (+hm[1] * 3600 + +hm[2] * 60) * 1000 : (u === "h" ? 3600 : u === "m" ? 60 : 1) * q * 1000; if (ms > 6 * 3600e3) return { texte: "C'est un peu long pour un minuteur : six heures maximum." };
+  const nom = hm ? hm[1] + " h " + hm[2] : q + " " + (u === "h" ? "h" : u === "m" ? "min" : "s");
+  setTimeout(() => { bip(); if (courante) { const t = (tu() ? "Ton" : "Votre") + " minuteur de " + nom + " est terminé !"; courante.msgs.push({ role: "assistant", content: t, texte: t }); sauver(); bulle("ia", t); } }, ms);
+  return { texte: "Minuteur de " + nom + " lancé. " + (tu() ? "Garde" : "Gardez") + " cette page ouverte : je sonnerai à la fin." };
+}
+function motDePasse(n) {
+  const L = Math.min(40, Math.max(8, +(n.match(/(\d+)/) || [0, 16])[1])), A = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!?#$%&*-_", v = new Uint32Array(L); crypto.getRandomValues(v);
+  return "Voici un mot de passe de " + L + " caractères, créé ici même sur " + (tu() ? "ton" : "votre") + " appareil, sans que rien ne sorte :\n\n`" + [...v].map((x) => A[x % A.length]).join("") + "`\n\nUn mot de passe différent pour chaque site : c'est la règle d'or.";
+}
+function joursAvant(n) {
+  const f = [[/noel/, 11, 25, "Noël"], [/(nouvel an|nouvelle annee|jour de l an)/, 0, 1, "le Nouvel An"], [/halloween/, 9, 31, "Halloween"], [/(14 juillet|fete nationale)/, 6, 14, "le 14 juillet"]].find((x) => x[0].test(n));
+  if (!f || /dans \d+ jours?/.test(n) || !/(combien|il reste|encore combien|jours? (avant|restants?|jusqu))/.test(n)) return null;
+  const t = new Date(), j = new Date(t.getFullYear(), t.getMonth(), t.getDate()); let c = new Date(t.getFullYear(), f[1], f[2]); if (c < j) c = new Date(t.getFullYear() + 1, f[1], f[2]);
+  const d = Math.round((c - j) / 864e5); return d === 0 ? "C'est aujourd'hui : " + f[3] + " !" : "Il reste " + d + " jour" + (d > 1 ? "s" : "") + " avant " + f[3] + ".";
+}
+const DESSINS = {
+  chat: { nom: "un chat", defaut: "#eaa15a", re: /\bchats?\b|chaton/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#fdf1e3\"/><path d=\"M285 335Q385 330 355 235\" stroke=\"COUL\" stroke-width=\"24\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"200\" cy=\"305\" rx=\"92\" ry=\"80\" fill=\"COUL\"/><ellipse cx=\"165\" cy=\"372\" rx=\"30\" ry=\"16\" fill=\"#fff\"/><ellipse cx=\"235\" cy=\"372\" rx=\"30\" ry=\"16\" fill=\"#fff\"/><path d=\"M108 160L122 58L180 112Z\" fill=\"COUL\"/><path d=\"M292 160L278 58L220 112Z\" fill=\"COUL\"/><path d=\"M127 90L135 118L158 106Z\" fill=\"#f4a9b0\"/><path d=\"M273 90L265 118L242 106Z\" fill=\"#f4a9b0\"/><circle cx=\"200\" cy=\"175\" r=\"100\" fill=\"COUL\"/><ellipse cx=\"162\" cy=\"165\" rx=\"16\" ry=\"21\" fill=\"#fff\"/><ellipse cx=\"238\" cy=\"165\" rx=\"16\" ry=\"21\" fill=\"#fff\"/><ellipse cx=\"162\" cy=\"168\" rx=\"6\" ry=\"15\" fill=\"#2b2b2b\"/><ellipse cx=\"238\" cy=\"168\" rx=\"6\" ry=\"15\" fill=\"#2b2b2b\"/><path d=\"M189 197H211L200 210Z\" fill=\"#ef8a9b\"/><path d=\"M200 210Q190 226 174 219M200 210Q210 226 226 219\" stroke=\"#4a3a3a\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M135 205L80 195M135 217L80 225M265 205L320 195M265 217L320 225\" stroke=\"#4a3a3a\" stroke-width=\"2.5\" stroke-linecap=\"round\"/></svg>" },
+  chien: { nom: "un chien", defaut: "#c58b57", re: /\bchiens?\b|chiot/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#e6f2fb\"/><path d=\"M290 320Q350 300 340 240\" stroke=\"COUL\" stroke-width=\"22\" fill=\"none\" stroke-linecap=\"round\"/><ellipse cx=\"200\" cy=\"308\" rx=\"96\" ry=\"76\" fill=\"COUL\"/><ellipse cx=\"160\" cy=\"372\" rx=\"30\" ry=\"16\" fill=\"#f6e2c8\"/><ellipse cx=\"240\" cy=\"372\" rx=\"30\" ry=\"16\" fill=\"#f6e2c8\"/><ellipse cx=\"104\" cy=\"175\" rx=\"32\" ry=\"66\" fill=\"#8a5a33\" transform=\"rotate(14 104 175)\"/><ellipse cx=\"296\" cy=\"175\" rx=\"32\" ry=\"66\" fill=\"#8a5a33\" transform=\"rotate(-14 296 175)\"/><circle cx=\"200\" cy=\"170\" r=\"98\" fill=\"COUL\"/><ellipse cx=\"200\" cy=\"208\" rx=\"52\" ry=\"40\" fill=\"#f6e2c8\"/><circle cx=\"162\" cy=\"148\" r=\"13\" fill=\"#2b2b2b\"/><circle cx=\"238\" cy=\"148\" r=\"13\" fill=\"#2b2b2b\"/><circle cx=\"166\" cy=\"143\" r=\"4\" fill=\"#fff\"/><circle cx=\"242\" cy=\"143\" r=\"4\" fill=\"#fff\"/><ellipse cx=\"200\" cy=\"190\" rx=\"19\" ry=\"13\" fill=\"#2b2b2b\"/><path d=\"M200 203V220M200 220Q184 236 170 224M200 220Q216 236 230 224\" stroke=\"#3a2a2a\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M186 226Q200 262 214 226Z\" fill=\"#f06f7f\"/><path d=\"M140 262Q200 292 260 262\" stroke=\"#d6453a\" stroke-width=\"14\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"200\" cy=\"282\" r=\"9\" fill=\"#f5c542\"/></svg>" },
+  maison: { nom: "une maison", defaut: "#f2c48d", re: /\b(maison|chalet)\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#cfeaff\"/><circle cx=\"332\" cy=\"68\" r=\"34\" fill=\"#ffd54a\"/><rect y=\"320\" width=\"400\" height=\"80\" fill=\"#7cc46a\"/><rect x=\"262\" y=\"120\" width=\"30\" height=\"70\" fill=\"#a8523b\"/><rect x=\"105\" y=\"190\" width=\"190\" height=\"135\" fill=\"COUL\"/><path d=\"M82 200L200 100L318 200Z\" fill=\"#c0503a\"/><rect x=\"178\" y=\"245\" width=\"44\" height=\"80\" rx=\"4\" fill=\"#7a4b2a\"/><circle cx=\"212\" cy=\"287\" r=\"3.5\" fill=\"#f5d36b\"/><rect x=\"123\" y=\"222\" width=\"42\" height=\"42\" fill=\"#bfe6ff\" stroke=\"#fff\" stroke-width=\"5\"/><rect x=\"235\" y=\"222\" width=\"42\" height=\"42\" fill=\"#bfe6ff\" stroke=\"#fff\" stroke-width=\"5\"/><path d=\"M144 222V264M123 243H165M256 222V264M235 243H277\" stroke=\"#fff\" stroke-width=\"3\"/></svg>" },
+  arbre: { nom: "un arbre", defaut: "#4caf50", re: /\b(arbres?|sapin)\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#dff1ff\"/><rect y=\"330\" width=\"400\" height=\"70\" fill=\"#8bc86f\"/><path d=\"M180 340L188 220H212L220 340Z\" fill=\"#8a5a33\"/><circle cx=\"200\" cy=\"170\" r=\"88\" fill=\"COUL\"/><circle cx=\"140\" cy=\"205\" r=\"62\" fill=\"COUL\"/><circle cx=\"262\" cy=\"205\" r=\"62\" fill=\"COUL\"/><circle cx=\"165\" cy=\"140\" r=\"14\" fill=\"#e5483c\"/><circle cx=\"235\" cy=\"175\" r=\"14\" fill=\"#e5483c\"/><circle cx=\"130\" cy=\"215\" r=\"13\" fill=\"#e5483c\"/><circle cx=\"270\" cy=\"220\" r=\"13\" fill=\"#e5483c\"/></svg>" },
+  fleur: { nom: "une fleur", defaut: "#f06a9b", re: /\b(fleurs?|marguerite|tournesol)\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#fff4e0\"/><path d=\"M200 210Q190 300 205 380\" stroke=\"#4a9a47\" stroke-width=\"10\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M200 320Q140 300 128 255Q185 258 200 320Z\" fill=\"#5db85a\"/><path d=\"M202 290Q262 272 276 228Q216 230 202 290Z\" fill=\"#5db85a\"/><g transform=\"translate(200 160)\" fill=\"COUL\"><ellipse cx=\"0\" cy=\"-48\" rx=\"24\" ry=\"50\" transform=\"rotate(0)\"/><ellipse cx=\"0\" cy=\"-48\" rx=\"24\" ry=\"50\" transform=\"rotate(45)\"/><ellipse cx=\"0\" cy=\"-48\" rx=\"24\" ry=\"50\" transform=\"rotate(90)\"/><ellipse cx=\"0\" cy=\"-48\" rx=\"24\" ry=\"50\" transform=\"rotate(135)\"/><ellipse cx=\"0\" cy=\"-48\" rx=\"24\" ry=\"50\" transform=\"rotate(180)\"/><ellipse cx=\"0\" cy=\"-48\" rx=\"24\" ry=\"50\" transform=\"rotate(225)\"/><ellipse cx=\"0\" cy=\"-48\" rx=\"24\" ry=\"50\" transform=\"rotate(270)\"/><ellipse cx=\"0\" cy=\"-48\" rx=\"24\" ry=\"50\" transform=\"rotate(315)\"/></g><circle cx=\"200\" cy=\"160\" r=\"34\" fill=\"#ffd23f\"/><circle cx=\"190\" cy=\"152\" r=\"6\" fill=\"#f0b400\"/><circle cx=\"210\" cy=\"168\" r=\"6\" fill=\"#f0b400\"/></svg>" },
+  soleil: { nom: "un soleil", defaut: "#ffcc33", re: /\bsoleil\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#bfe6ff\"/><g stroke=\"COUL\" stroke-width=\"12\" stroke-linecap=\"round\"><path d=\"M200 38V78\" transform=\"rotate(0 200 200)\"/><path d=\"M200 38V78\" transform=\"rotate(30 200 200)\"/><path d=\"M200 38V78\" transform=\"rotate(60 200 200)\"/><path d=\"M200 38V78\" transform=\"rotate(90 200 200)\"/><path d=\"M200 38V78\" transform=\"rotate(120 200 200)\"/><path d=\"M200 38V78\" transform=\"rotate(150 200 200)\"/><path d=\"M200 38V78\" transform=\"rotate(180 200 200)\"/><path d=\"M200 38V78\" transform=\"rotate(210 200 200)\"/><path d=\"M200 38V78\" transform=\"rotate(240 200 200)\"/><path d=\"M200 38V78\" transform=\"rotate(270 200 200)\"/><path d=\"M200 38V78\" transform=\"rotate(300 200 200)\"/><path d=\"M200 38V78\" transform=\"rotate(330 200 200)\"/></g><circle cx=\"200\" cy=\"200\" r=\"92\" fill=\"COUL\"/><circle cx=\"170\" cy=\"185\" r=\"9\" fill=\"#5b3a12\"/><circle cx=\"230\" cy=\"185\" r=\"9\" fill=\"#5b3a12\"/><path d=\"M160 222Q200 266 240 222\" stroke=\"#5b3a12\" stroke-width=\"7\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"148\" cy=\"214\" r=\"12\" fill=\"#ff9a8a\" opacity=\".6\"/><circle cx=\"252\" cy=\"214\" r=\"12\" fill=\"#ff9a8a\" opacity=\".6\"/></svg>" },
+  voiture: { nom: "une voiture", defaut: "#e5483c", re: /\b(voiture|auto|bagnole)\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#e3f2fd\"/><rect y=\"300\" width=\"400\" height=\"100\" fill=\"#6b7280\"/><path d=\"M0 352H400\" stroke=\"#fff\" stroke-width=\"6\" stroke-dasharray=\"30 24\"/><path d=\"M45 268Q45 228 90 222L130 160Q140 148 160 148H255Q275 148 286 162L322 222Q360 228 360 268V292H45Z\" fill=\"COUL\"/><path d=\"M142 168H198V220H112Z\" fill=\"#cfe9fb\"/><path d=\"M210 168H255Q265 168 272 178L298 220H210Z\" fill=\"#cfe9fb\"/><circle cx=\"130\" cy=\"296\" r=\"38\" fill=\"#2f2f33\"/><circle cx=\"130\" cy=\"296\" r=\"18\" fill=\"#c7ccd4\"/><circle cx=\"285\" cy=\"296\" r=\"38\" fill=\"#2f2f33\"/><circle cx=\"285\" cy=\"296\" r=\"18\" fill=\"#c7ccd4\"/><rect x=\"340\" y=\"240\" width=\"22\" height=\"16\" rx=\"5\" fill=\"#ffe27a\"/></svg>" },
+  poisson: { nom: "un poisson", defaut: "#ff9a3c", re: /\bpoissons?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#bfe8f5\"/><circle cx=\"90\" cy=\"110\" r=\"14\" fill=\"none\" stroke=\"#fff\" stroke-width=\"4\"/><circle cx=\"120\" cy=\"70\" r=\"9\" fill=\"none\" stroke=\"#fff\" stroke-width=\"4\"/><circle cx=\"76\" cy=\"60\" r=\"6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"4\"/><path d=\"M290 200L372 140V260Z\" fill=\"COUL\"/><ellipse cx=\"200\" cy=\"200\" rx=\"115\" ry=\"78\" fill=\"COUL\"/><path d=\"M180 128Q215 70 250 132Z\" fill=\"COUL\" opacity=\".8\"/><path d=\"M175 205Q215 270 250 215Z\" fill=\"#fff\" opacity=\".35\"/><path d=\"M130 160Q118 200 130 240\" stroke=\"#fff\" stroke-width=\"6\" fill=\"none\" opacity=\".5\"/><circle cx=\"130\" cy=\"186\" r=\"14\" fill=\"#fff\"/><circle cx=\"127\" cy=\"186\" r=\"7\" fill=\"#222\"/><path d=\"M92 214Q108 226 124 214\" stroke=\"#7a3b10\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/></svg>" },
+  fusee: { nom: "une fusée", defaut: "#e5483c", re: /\b(fusee|roquette)\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#10204a\"/><circle cx=\"50\" cy=\"60\" r=\"3\" fill=\"#fff\"/><circle cx=\"120\" cy=\"110\" r=\"2\" fill=\"#fff\"/><circle cx=\"330\" cy=\"70\" r=\"3\" fill=\"#fff\"/><circle cx=\"360\" cy=\"180\" r=\"2\" fill=\"#fff\"/><circle cx=\"60\" cy=\"250\" r=\"2\" fill=\"#fff\"/><circle cx=\"340\" cy=\"300\" r=\"3\" fill=\"#fff\"/><circle cx=\"250\" cy=\"40\" r=\"2\" fill=\"#fff\"/><circle cx=\"30\" cy=\"340\" r=\"2\" fill=\"#fff\"/><path d=\"M200 40Q270 110 262 250H138Q130 110 200 40Z\" fill=\"#eef1f7\"/><path d=\"M200 40Q236 78 250 130H150Q164 78 200 40Z\" fill=\"COUL\"/><circle cx=\"200\" cy=\"170\" r=\"30\" fill=\"#7cc7ff\" stroke=\"#9aa7bd\" stroke-width=\"8\"/><path d=\"M138 250L92 318L138 296Z\" fill=\"COUL\"/><path d=\"M262 250L308 318L262 296Z\" fill=\"COUL\"/><path d=\"M174 250H226L218 300H182Z\" fill=\"#9aa7bd\"/><path d=\"M178 300Q200 372 222 300Z\" fill=\"#ffb02e\"/><path d=\"M188 300Q200 340 212 300Z\" fill=\"#fff3a8\"/></svg>" },
+  coeur: { nom: "un cœur", defaut: "#e53950", re: /\bcoeur\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#fff0f3\"/><path d=\"M200 345C62 245 56 125 138 100C176 90 198 118 200 140C202 118 224 90 262 100C344 125 338 245 200 345Z\" fill=\"COUL\"/><path d=\"M110 140Q112 112 146 112\" stroke=\"#fff\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\" opacity=\".55\"/></svg>" },
+  etoile: { nom: "une étoile", defaut: "#ffd23f", re: /\betoiles?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#1b2a4a\"/><polygon points=\"200.0,75.0 232.9,169.7 333.1,171.7 253.3,232.3 282.3,328.3 200.0,271.0 117.7,328.3 146.7,232.3 66.9,171.7 167.1,169.7\" fill=\"COUL\" stroke=\"COUL\" stroke-width=\"10\" stroke-linejoin=\"round\"/><circle cx=\"178\" cy=\"205\" r=\"7\" fill=\"#5b3a12\"/><circle cx=\"222\" cy=\"205\" r=\"7\" fill=\"#5b3a12\"/><path d=\"M180 232Q200 252 220 232\" stroke=\"#5b3a12\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/></svg>" },
+  robot: { nom: "un robot", defaut: "#8aa4c8", re: /\brobots?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#eceef9\"/><path d=\"M200 62V100\" stroke=\"#6b7280\" stroke-width=\"7\"/><circle cx=\"200\" cy=\"56\" r=\"13\" fill=\"#e5483c\"/><rect x=\"118\" y=\"100\" width=\"164\" height=\"112\" rx=\"26\" fill=\"COUL\"/><circle cx=\"162\" cy=\"152\" r=\"21\" fill=\"#fff\"/><circle cx=\"238\" cy=\"152\" r=\"21\" fill=\"#fff\"/><circle cx=\"162\" cy=\"152\" r=\"10\" fill=\"#1f2937\"/><circle cx=\"238\" cy=\"152\" r=\"10\" fill=\"#1f2937\"/><rect x=\"164\" y=\"186\" width=\"72\" height=\"14\" rx=\"7\" fill=\"#1f2937\"/><rect x=\"132\" y=\"224\" width=\"136\" height=\"102\" rx=\"20\" fill=\"COUL\"/><circle cx=\"200\" cy=\"274\" r=\"18\" fill=\"#ffd23f\"/><rect x=\"82\" y=\"232\" width=\"34\" height=\"78\" rx=\"17\" fill=\"COUL\"/><rect x=\"284\" y=\"232\" width=\"34\" height=\"78\" rx=\"17\" fill=\"COUL\"/><rect x=\"146\" y=\"326\" width=\"38\" height=\"48\" rx=\"10\" fill=\"#6b7280\"/><rect x=\"216\" y=\"326\" width=\"38\" height=\"48\" rx=\"10\" fill=\"#6b7280\"/></svg>" },
+  lune: { nom: "la lune", defaut: "#ffe27a", re: /\blune\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#10204a\"/><circle cx=\"50\" cy=\"60\" r=\"3\" fill=\"#fff\"/><circle cx=\"120\" cy=\"110\" r=\"2\" fill=\"#fff\"/><circle cx=\"330\" cy=\"70\" r=\"3\" fill=\"#fff\"/><circle cx=\"360\" cy=\"180\" r=\"2\" fill=\"#fff\"/><circle cx=\"60\" cy=\"250\" r=\"2\" fill=\"#fff\"/><circle cx=\"340\" cy=\"300\" r=\"3\" fill=\"#fff\"/><circle cx=\"250\" cy=\"40\" r=\"2\" fill=\"#fff\"/><circle cx=\"30\" cy=\"340\" r=\"2\" fill=\"#fff\"/><circle cx=\"200\" cy=\"205\" r=\"120\" fill=\"COUL\"/><circle cx=\"252\" cy=\"178\" r=\"104\" fill=\"#10204a\"/></svg>" },
+  licorne: { nom: "une licorne", defaut: "#ffffff", re: /\blicornes?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#eaf3ff\"/><rect y=\"345\" width=\"400\" height=\"55\" fill=\"#a8e0a0\"/><path d=\"M60 70l6 14 14 6-14 6-6 14-6-14-14-6 14-6z\" fill=\"#ffd23f\"/><path d=\"M350 250l4 9 9 4-9 4-4 9-4-9-9-4 9-4z\" fill=\"#ffb84d\"/><path d=\"M104 222Q48 236 56 300\" stroke=\"#ff6b6b\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q44 242 62 308\" stroke=\"#ffb84d\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q40 248 68 316\" stroke=\"#ffe66d\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q36 254 74 324\" stroke=\"#6bd68a\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q32 260 80 332\" stroke=\"#5bb5ff\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q28 266 86 340\" stroke=\"#b07bff\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><rect x=\"122\" y=\"262\" width=\"22\" height=\"84\" rx=\"9\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><rect x=\"156\" y=\"266\" width=\"22\" height=\"80\" rx=\"9\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><rect x=\"214\" y=\"266\" width=\"22\" height=\"80\" rx=\"9\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><rect x=\"246\" y=\"262\" width=\"22\" height=\"84\" rx=\"9\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><rect x=\"120\" y=\"336\" width=\"26\" height=\"13\" rx=\"4\" fill=\"#b7a6d9\"/><rect x=\"154\" y=\"336\" width=\"26\" height=\"13\" rx=\"4\" fill=\"#b7a6d9\"/><rect x=\"212\" y=\"336\" width=\"26\" height=\"13\" rx=\"4\" fill=\"#b7a6d9\"/><rect x=\"244\" y=\"336\" width=\"26\" height=\"13\" rx=\"4\" fill=\"#b7a6d9\"/><ellipse cx=\"190\" cy=\"235\" rx=\"98\" ry=\"56\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><path d=\"M240 226L272 128L318 142L286 244Z\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><circle cx=\"286\" cy=\"104\" r=\"15\" fill=\"#ff6b6b\"/><circle cx=\"274\" cy=\"128\" r=\"15\" fill=\"#ffb84d\"/><circle cx=\"264\" cy=\"152\" r=\"15\" fill=\"#ffe66d\"/><circle cx=\"255\" cy=\"176\" r=\"15\" fill=\"#6bd68a\"/><circle cx=\"247\" cy=\"200\" r=\"15\" fill=\"#5bb5ff\"/><circle cx=\"240\" cy=\"224\" r=\"15\" fill=\"#b07bff\"/><ellipse cx=\"318\" cy=\"132\" rx=\"44\" ry=\"30\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\" transform=\"rotate(22 318 132)\"/><ellipse cx=\"346\" cy=\"152\" rx=\"20\" ry=\"16\" fill=\"#f8d4e6\"/><circle cx=\"352\" cy=\"150\" r=\"3\" fill=\"#b06a8a\"/><path d=\"M296 100L314 30L324 104Z\" fill=\"#ffd23f\" stroke=\"#e0b000\" stroke-width=\"2\"/><path d=\"M301 86L318 80M304 72L319 66M308 58L320 54\" stroke=\"#e0b000\" stroke-width=\"2\"/><path d=\"M286 106L290 76L304 102Z\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><circle cx=\"322\" cy=\"124\" r=\"6.5\" fill=\"#2b2b2b\"/><circle cx=\"324\" cy=\"122\" r=\"2\" fill=\"#fff\"/><circle cx=\"334\" cy=\"140\" r=\"7\" fill=\"#ffb3c7\" opacity=\".7\"/></svg>" },
+  dinosaure: { nom: "un dinosaure", defaut: "#6cc070", re: /\b(dinosaures?|dino|dinos|t ?rex|diplodocus)\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#fff6dd\"/><rect y=\"340\" width=\"400\" height=\"60\" fill=\"#d9b77a\"/><circle cx=\"70\" cy=\"62\" r=\"30\" fill=\"#ffcc33\"/><path d=\"M95 245Q35 262 18 318Q70 300 118 280Z\" fill=\"COUL\"/><path d=\"M110 205L128 175L146 200ZM146 192L166 160L186 188ZM186 184L208 152L228 184ZM228 190L248 162L262 198Z\" fill=\"#f4a261\"/><rect x=\"118\" y=\"270\" width=\"30\" height=\"74\" rx=\"12\" fill=\"COUL\"/><rect x=\"158\" y=\"276\" width=\"30\" height=\"68\" rx=\"12\" fill=\"COUL\"/><rect x=\"214\" y=\"276\" width=\"30\" height=\"68\" rx=\"12\" fill=\"COUL\"/><rect x=\"250\" y=\"270\" width=\"30\" height=\"74\" rx=\"12\" fill=\"COUL\"/><ellipse cx=\"190\" cy=\"245\" rx=\"105\" ry=\"62\" fill=\"COUL\"/><path d=\"M246 228Q292 190 290 112L322 108Q330 196 272 262Z\" fill=\"COUL\"/><ellipse cx=\"318\" cy=\"102\" rx=\"42\" ry=\"28\" fill=\"COUL\"/><circle cx=\"150\" cy=\"230\" r=\"12\" fill=\"#000\" opacity=\".12\"/><circle cx=\"196\" cy=\"214\" r=\"9\" fill=\"#000\" opacity=\".12\"/><circle cx=\"230\" cy=\"250\" r=\"13\" fill=\"#000\" opacity=\".12\"/><ellipse cx=\"190\" cy=\"275\" rx=\"70\" ry=\"26\" fill=\"#fff\" opacity=\".25\"/><circle cx=\"326\" cy=\"92\" r=\"7\" fill=\"#2b2b2b\"/><circle cx=\"328\" cy=\"90\" r=\"2.2\" fill=\"#fff\"/><path d=\"M332 112Q345 120 356 108\" stroke=\"#2b5a2b\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"350\" cy=\"96\" r=\"2.5\" fill=\"#2b5a2b\"/></svg>" },
+  papillon: { nom: "un papillon", defaut: "#5bb5ff", re: /\bpapillons?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#f0fff4\"/><path d=\"M60 360Q80 300 70 250M90 370Q120 320 112 280\" stroke=\"#5db85a\" stroke-width=\"6\" fill=\"none\"/><circle cx=\"70\" cy=\"245\" r=\"12\" fill=\"#ff8fb1\"/><circle cx=\"112\" cy=\"275\" r=\"10\" fill=\"#ffd23f\"/><ellipse cx=\"136\" cy=\"160\" rx=\"82\" ry=\"64\" fill=\"COUL\" transform=\"rotate(-22 136 160)\"/><ellipse cx=\"264\" cy=\"160\" rx=\"82\" ry=\"64\" fill=\"COUL\" transform=\"rotate(22 264 160)\"/><ellipse cx=\"152\" cy=\"258\" rx=\"56\" ry=\"46\" fill=\"#ffb84d\" transform=\"rotate(20 152 258)\"/><ellipse cx=\"248\" cy=\"258\" rx=\"56\" ry=\"46\" fill=\"#ffb84d\" transform=\"rotate(-20 248 258)\"/><circle cx=\"120\" cy=\"150\" r=\"22\" fill=\"#fff\" opacity=\".7\"/><circle cx=\"280\" cy=\"150\" r=\"22\" fill=\"#fff\" opacity=\".7\"/><circle cx=\"160\" cy=\"112\" r=\"10\" fill=\"#fff\" opacity=\".6\"/><circle cx=\"240\" cy=\"112\" r=\"10\" fill=\"#fff\" opacity=\".6\"/><circle cx=\"150\" cy=\"262\" r=\"14\" fill=\"#ff6b6b\" opacity=\".8\"/><circle cx=\"250\" cy=\"262\" r=\"14\" fill=\"#ff6b6b\" opacity=\".8\"/><rect x=\"190\" y=\"118\" width=\"20\" height=\"186\" rx=\"10\" fill=\"#3b2f4a\"/><circle cx=\"200\" cy=\"108\" r=\"17\" fill=\"#3b2f4a\"/><path d=\"M193 95Q178 60 158 52M207 95Q222 60 242 52\" stroke=\"#3b2f4a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"158\" cy=\"52\" r=\"6\" fill=\"#3b2f4a\"/><circle cx=\"242\" cy=\"52\" r=\"6\" fill=\"#3b2f4a\"/><circle cx=\"194\" cy=\"104\" r=\"3\" fill=\"#fff\"/><circle cx=\"206\" cy=\"104\" r=\"3\" fill=\"#fff\"/></svg>" },
+  dragon: { nom: "un dragon", defaut: "#7b5cd6", re: /\bdragons?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#ffeede\"/><rect y=\"345\" width=\"400\" height=\"55\" fill=\"#c9a37a\"/><path d=\"M108 252Q42 270 40 326L70 306Q80 284 122 276Z\" fill=\"COUL\"/><path d=\"M30 322L58 300L52 336Z\" fill=\"#ffd23f\"/><path d=\"M172 214L118 96L160 128L176 82L204 134L226 104L226 210Z\" fill=\"COUL\" opacity=\".75\" stroke=\"#3b2f4a\" stroke-width=\"3\" stroke-linejoin=\"round\"/><rect x=\"126\" y=\"276\" width=\"28\" height=\"70\" rx=\"11\" fill=\"COUL\"/><rect x=\"226\" y=\"276\" width=\"28\" height=\"70\" rx=\"11\" fill=\"COUL\"/><path d=\"M128 198L140 176L152 196ZM158 192L170 170L182 192ZM188 192L200 170L212 194Z\" fill=\"#ffd23f\"/><ellipse cx=\"190\" cy=\"252\" rx=\"92\" ry=\"60\" fill=\"COUL\"/><ellipse cx=\"204\" cy=\"268\" rx=\"56\" ry=\"38\" fill=\"#ffe0a3\"/><path d=\"M180 250H230M178 268H232M184 286H226\" stroke=\"#e8b96a\" stroke-width=\"4\"/><circle cx=\"292\" cy=\"168\" r=\"50\" fill=\"COUL\"/><ellipse cx=\"334\" cy=\"186\" rx=\"32\" ry=\"23\" fill=\"COUL\"/><path d=\"M268 128L258 86L286 120ZM300 122L304 80L318 122Z\" fill=\"#ffd23f\"/><circle cx=\"298\" cy=\"156\" r=\"11\" fill=\"#fff\"/><circle cx=\"302\" cy=\"157\" r=\"6\" fill=\"#2b2b2b\"/><circle cx=\"350\" cy=\"178\" r=\"3.5\" fill=\"#3b2f4a\"/><path d=\"M318 200Q334 210 352 200\" stroke=\"#3b2f4a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M362 182Q388 164 392 186Q380 192 392 208Q372 208 362 196Z\" fill=\"#ff8a3c\"/><path d=\"M364 186Q380 178 383 190Q375 194 383 202Q371 202 364 192Z\" fill=\"#ffd23f\"/></svg>" }
+};
+const COULEURS = { rouge: "#e5483c", bleu: "#3b82d6", vert: "#3fa564", jaune: "#f4c430", rose: "#f48fb1", violet: "#8e5bd6", orange: "#f08a2e", noir: "#2f2f33", blanc: "#f4f4f4", gris: "#9aa0a6", marron: "#8d5a35" };
+/* ================= Comprendre ET répondre en un seul passage : le cerveau lit toute la phrase (fautes comprises),
+   choisit l'action, puis le logiciel l'exécute précisément ================= */
+const ACTIONS = ["discuter", "jeu", "dessin", "programme", "heure", "date", "blague", "pile_ou_face", "lancer_de", "minuteur", "calcul", "conversion", "mot_de_passe", "recherche", "meteo"];
+let internet = true; try { internet = localStorage.getItem("jarvis_internet") !== "0"; } catch (e) {}
+const FORMAT_T = () => `
+Tu réponds TOUJOURS en JSON avec 4 champs :
+- action : ce que l'utilisateur veut que Jarvis FASSE maintenant. "discuter" par défaut (conversation, question, conseil, récit). "jeu" = jouer à un jeu prêt : puissance4, morpion, snake (le serpent), memory (retrouver les paires de cartes), devine (le nombre mystère), pfc (pierre-feuille-ciseaux), pendu, 2048 (fusionner les chiffres). Une revanche ou « on rejoue » relance le même jeu. "dessin" = une image, un dessin ou un logo. "programme" = écrire ou modifier du code, une page web, une appli. "heure", "date", "blague", "pile_ou_face" (une pièce), "lancer_de" (un dé à faces), "mot_de_passe", "minuteur", "calcul", "conversion"${internet ? ', "recherche" = une question de culture ou de faits précis (personne, date, lieu, œuvre, histoire, science, définition, chiffre) où vérifier sur Wikipédia rendrait ta réponse plus sûre, "meteo" = le temps qu\'il fait ou fera' : ""}. Parler de quelque chose n'est pas le demander.
+- objet : le jeu, le sujet du dessin, le programme, l'opération complète en chiffres en tenant compte de tout l'énoncé ("12*7"), la conversion ("5 km en miles")${internet ? ", les mots-clés à chercher, la ville de la météo" : ""}, sinon "".
+- options : seulement ce que l'utilisateur précise (couleurs, style, durée, longueur), sinon "".
+- reponse : ce que tu dis à l'utilisateur, en français naturel. Si l'action n'est pas "discuter", une phrase courte qui l'annonce : c'est le logiciel qui fait l'action (n'écris jamais toi-même d'heure, de mot de passe, de blague ou de résultat). N'invente JAMAIS de mot de passe, même si on insiste.`;
+const SCHEMA = (penser) => JSON.stringify({ type: "object", properties: { ...(penser ? { reflexion: { type: "string" } } : {}), action: { type: "string", enum: ACTIONS }, objet: { type: "string" }, options: { type: "string" }, reponse: { type: "string" } }, required: [...(penser ? ["reflexion"] : []), "action", "objet", "options", "reponse"] });
+const EX_JSON = (k) => {
+  const tu = k !== "friday", J = (a, o, p, r) => JSON.stringify({ action: a, objet: o, options: p, reponse: r });
+  return [
+    [tu ? "salut ça va ?" : "Bonjour, comment allez-vous ?", J("discuter", "", "", tu ? "Salut ! Ça va super, merci. Et toi, ta journée se passe bien ?" : "Très bien, merci. Que puis-je faire pour vous ?")],
+    [tu ? "c ki sans ?" : "Qui vous a créé ?", J("discuter", "", "", tu ? "Sans, c'est la personne qui m'a créé, avec l'aide de Claude. Je n'en sais pas plus sur sa vie !" : "J'ai été créé par Sans, avec l'aide de Claude.")],
+    ["ma fille m'a fait un dessin de dinosaure, trop mignon", J("discuter", "", "", tu ? "Oh, c'est adorable ! Ce genre de dessin, ça se garde précieusement." : "C'est adorable. Ce genre de dessin se garde précieusement.")],
+    ["dessine moi une maison bleu stp", J("dessin", "une maison", "bleue", tu ? "Avec plaisir, une maison bleue arrive !" : "Voici une maison bleue.")],
+    ["hier j'ai perdu au snake contre mon frère", J("discuter", "", "", tu ? "Aïe, l'ego en prend un coup ! Tu veux t'entraîner pour la revanche ?" : "Cela arrive aux meilleurs. Souhaitez-vous vous entraîner ?")],
+    ["allez revanche, en mode sombre", J("jeu", "snake", "sombre", tu ? "Revanche accordée, en mode sombre !" : "Voici la revanche, en mode sombre.")],
+    ["il é kel heur", J("heure", "", "", "Je regarde l'heure.")],
+    ["relance le dé", J("lancer_de", "", "", "On relance !")],
+  ].flatMap(([u, a]) => [{ role: "user", content: u }, { role: "assistant", content: a }]);
+};
+function lireChamp(brut, nom) {              // lit un champ texte d'un JSON en cours d'écriture (pour l'afficher pendant qu'il s'écrit)
+  const i = brut.indexOf('"' + nom + '"'); if (i < 0) return null; let k = brut.indexOf('"', brut.indexOf(":", i) + 1); if (k < 0) return ""; let out = "";
+  for (k = k + 1; k < brut.length; k++) { const c = brut[k]; if (c === "\\") { const n = brut[k + 1]; if (n === undefined) break; out += n === "n" ? "\n" : n === "t" ? "\t" : n === "u" ? String.fromCharCode(parseInt(brut.substr(k + 2, 4), 16) || 32) : n; k += n === "u" ? 5 : 1; } else if (c === '"') return { v: out, fini: true }; else out += c; }
+  return { v: out, fini: false };
+}
+
+/* --- traducteur SMS / fautes phonétiques : aide le petit cerveau à lire « jsui en perm jme fai tro chier » --- */
+const SMS = { jsui: "je suis", jsuis: "je suis", chui: "je suis", jui: "je suis", cv: "ça va", sava: "ça va", cava: "ça va", slt: "salut", bjr: "bonjour", bsr: "bonsoir", stp: "s'il te plaît", svp: "s'il vous plaît",
+  ki: "qui", koi: "quoi", kwa: "quoi", kel: "quel", kelle: "quelle", ke: "que", kan: "quand", kom: "comme", komen: "comment", cmt: "comment", pk: "pourquoi", pq: "pourquoi", pkoi: "pourquoi", pr: "pour", pa: "pas", ps: "pas", tro: "trop", tjr: "toujours", tjrs: "toujours", bcp: "beaucoup", mtn: "maintenant", dsl: "désolé", jsp: "je sais pas", jss: "je suis", jpp: "j'en peux plus", mdr: "(rire)", ptdr: "(rire)", lol: "(rire)",
+  cé: "c'est", ce: "ce", c: "c'est", sé: "c'est", ct: "c'était", ya: "il y a", y: "y", t: "t'es", ta: "t'as", jai: "j'ai", jaime: "j'aime", jme: "je me", jte: "je te", jle: "je le", jles: "je les", jfai: "je fais", jfais: "je fais", jveu: "je veux", jveux: "je veux", jvai: "je vais", jvais: "je vais", jpeu: "je peux", jpeux: "je peux", jvien: "je viens", jcrois: "je crois", jpense: "je pense", jsai: "je sais", jsais: "je sais", jdois: "je dois", mdp: "mot de passe", mdps: "mots de passe",
+  fai: "fais", fé: "fait", refé: "refais", refai: "refais", vré: "vrai", plu: "plus", facil: "facile", frr: "frère", wsh: "wesh", oklm: "tranquille", deg: "dégoûté", vnr: "énervé", tkt: "t'inquiète", jcp: "je sais pas", jsé: "je sais", sa: "ça", sava: "ça va", pouvé: "pouvez", aidé: "aider", pareil: "pareil", heur: "heure", é: "est", tem: "temps", temp: "temps",
+  prendr: "prendre", tué: "tuer", changé: "changer", idé: "idées", aprè: "après", qd: "quand", dc: "donc", vrmt: "vraiment", vraimen: "vraiment", jamai: "jamais", rien: "rien", ns: "nous", vs: "vous", tt: "tout", ts: "tous", auj: "aujourd'hui", ajd: "aujourd'hui", demin: "demain", ojd: "aujourd'hui" };
+function enClair(t) {                        // renvoie une version en français standard si le message est écrit en SMS
+  let n = 0; const sortie = t.replace(/[\p{L}']+/gu, (w) => { const l = w.toLowerCase(); const r = SMS[l]; if (r && r.toLowerCase() !== l) { n++; return r; } return w; });
+  return n >= 2 ? sortie : null;
+}
+/* ================= Internet (facultatif) : Wikipédia et météo. Seuls les mots-clés ou la ville quittent l'appareil ================= */
+async function obtenir(url) {               // requête anonyme : pas de cookies, pas d'adresse de page envoyée, 9 s maximum
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
+  try { const r = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", signal: c.signal }); if (!r.ok) throw new Error("réponse " + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+async function chercherWiki(q, question) {  // renvoie les passages les plus utiles des 2 meilleurs articles
+  const W = "https://fr.wikipedia.org/w/api.php?format=json&origin=*&";
+  const s = await obtenir(W + "action=query&list=search&srlimit=3&srsearch=" + encodeURIComponent(q.slice(0, 120)));
+  const hits = (s.query && s.query.search || []).slice(0, 2); if (!hits.length) return [];
+  const e = await obtenir(W + "action=query&prop=extracts&explaintext=1&pageids=" + hits.map((h) => h.pageid).join("|"));
+  const mots = new Set(norm(q + " " + question).split(" ").filter((w) => w.length > 3));
+  return hits.map((h, k) => {
+    const txt = ((e.query && e.query.pages && e.query.pages[h.pageid]) || {}).extract || ""; if (!txt) return null;
+    const pars = txt.split(/\n+/).map((p) => p.trim()).filter((p) => p.length > 60 && !/^=+/.test(p));
+    const score = (p) => { const n = norm(p).split(" "); let x = 0; for (const w of n) if (mots.has(w)) x++; return x / Math.sqrt(n.length + 5); };
+    const intro = pars[0] || ""; const meilleurs = pars.slice(1).map((p) => [score(p), p]).sort((a, b) => b[0] - a[0]).slice(0, 2).filter((x) => x[0] > 0).map((x) => x[1]);
+    const morceau = [intro, ...meilleurs].join("\n").slice(0, k === 0 ? 1500 : 700);
+    return { titre: h.title, texte: morceau, lien: "https://fr.wikipedia.org/wiki/" + encodeURIComponent(h.title.replace(/ /g, "_")) };
+  }).filter(Boolean);
+}
+const TEMPS = { 0: "ciel dégagé", 1: "ciel plutôt dégagé", 2: "quelques nuages", 3: "ciel couvert", 45: "brouillard", 48: "brouillard givrant", 51: "bruine légère", 53: "bruine", 55: "forte bruine", 56: "bruine verglaçante", 57: "bruine verglaçante",
+  61: "pluie faible", 63: "pluie", 65: "forte pluie", 66: "pluie verglaçante", 67: "forte pluie verglaçante", 71: "neige faible", 73: "neige", 75: "forte neige", 77: "grésil", 80: "averses", 81: "averses", 82: "fortes averses", 85: "averses de neige", 86: "fortes averses de neige", 95: "orages", 96: "orages avec grêle", 99: "orages avec grêle" };
+async function meteo(ville, quand) {
+  let v = (ville || "").replace(/^(a|à|au|en|sur|pour|dans)\s+/i, "").trim(); if (!v) { try { v = localStorage.getItem("jarvis_ville") || ""; } catch (e) {} }
+  if (!v) return { texte: tu() ? "Pour quelle ville veux-tu la météo ? Dis-moi par exemple « météo à Brest »." : "Pour quelle ville souhaitez-vous la météo ? Dites-moi par exemple « météo à Brest »." };
+  const g = await obtenir("https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name=" + encodeURIComponent(v.slice(0, 60)));
+  const lieu = g.results && g.results[0]; if (!lieu) return { texte: "Je ne trouve pas la ville « " + v + " ». Tu peux vérifier l'orthographe ?" };
+  try { localStorage.setItem("jarvis_ville", lieu.name); } catch (e) {}
+  const f = await obtenir("https://api.open-meteo.com/v1/forecast?timezone=auto&forecast_days=4&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&current=temperature_2m,weather_code&latitude=" + lieu.latitude + "&longitude=" + lieu.longitude);
+  const n = norm(quand || ""), d = f.daily, i = /apres demain/.test(n) ? 2 : /demain/.test(n) ? 1 : 0;
+  const jour = i === 0 ? "Aujourd'hui" : i === 1 ? "Demain" : "Après-demain", R = (x) => Math.round(x);
+  let t = jour + " à " + lieu.name + " : " + (TEMPS[d.weather_code[i]] || "temps variable") + ", entre " + R(d.temperature_2m_min[i]) + " et " + R(d.temperature_2m_max[i]) + " °C, " + d.precipitation_probability_max[i] + " % de risque de pluie, vent jusqu'à " + R(d.wind_speed_10m_max[i]) + " km/h.";
+  if (i === 0 && f.current) t += " En ce moment : " + R(f.current.temperature_2m) + " °C, " + (TEMPS[f.current.weather_code] || "") + ".";
+  return { texte: t, sources: [{ titre: "Open-Meteo", lien: "https://open-meteo.com/" }] };
+}
+function ajouterSources(co, m) {
+  if (!m.sources || !m.sources.length) return; const p = document.createElement("div"); p.className = "sources"; p.append("Sources : ");
+  m.sources.forEach((s, k) => { if (k) p.append(" · "); const a = document.createElement("a"); a.href = /^https:\/\//.test(s.lien) ? s.lien : "#"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = s.titre; p.appendChild(a); });
+  co.appendChild(p);
+}
+/* --- ce que dit Jarvis quand il agit, selon sa personnalité --- */
+const VOIX = {
+  clawd: {
+    jeu: ["C'est parti : {jeu}{opt} ! Touche « Jouer » quand tu es prêt.", "{jeu}{opt}, c'est prêt ! Bonne chance.", "Et voilà {jeu}{opt}. Que le meilleur gagne !"],
+    jeuCode: ["Voici {jeu}{opt}, en HTML, jouable directement dans le navigateur. « Jouer » pour lancer, « Copier le code » pour récupérer le fichier complet."],
+    dessin: ["Voilà {nom} !", "Et voilà {nom}. Je peux changer la couleur si tu veux.", "Tiens, {nom} rien que pour toi."],
+    recolor: ["Et voilà, en {c} !", "C'est fait : version {c}."], dessinCouleur: ["Voilà {nom} en {c} !", "Et voilà {nom}, en {c} comme demandé."],
+    heure: ["Il est {h}."], date: ["Nous sommes le {d}."],
+    listeJeux: ["Avec plaisir ! Voici mes jeux, prêts tout de suite :"],
+  },
+  friday: {
+    jeu: ["{jeu}{opt} est prêt. Appuyez sur « Jouer » pour commencer."],
+    jeuCode: ["Voici {jeu}{opt} en HTML, jouable dans le navigateur. « Copier le code » vous donne le fichier complet."],
+    dessin: ["Voici votre dessin : {nom}."], recolor: ["Voici la version {c}."], dessinCouleur: ["Voici {nom}, en {c}."],
+    heure: ["Il est {h}."], date: ["Nous sommes le {d}."], listeJeux: ["Voici les jeux disponibles :"],
+  },
+  stark: {
+    jeu: ["{jeu}{opt}. Prêt. Évidemment.", "Et voilà {jeu}{opt}. Essaie de me battre, pour voir."],
+    jeuCode: ["{jeu}{opt}, en HTML, jouable tout de suite. Le code est à toi : « Copier le code ». Ne me remercie pas, enfin… si, remercie-moi."],
+    dessin: ["Voilà {nom}. Oui, je sais, c'est du grand art.", "{nom}, signé Stark. Admire."], recolor: ["Version {c}. J'ai même pas transpiré."], dessinCouleur: ["{nom} en {c}. Évidemment parfait."],
+    heure: ["Il est {h}. Je suis aussi une horloge de luxe."], date: ["On est le {d}."], listeJeux: ["Choisis ton arène :"],
+  },
+};
+const VOUS = [[/Touche «/g, "Touchez «"], [/quand tu es prêt/g, "quand vous êtes prêt"], [/si tu veux/g, "si vous voulez"], [/pour toi/g, "pour vous"], [/Tiens,/g, "Voici"], [/Que veux-tu/g, "Que voulez-vous"], [/dis-moi/g, "dites-moi"], [/Essaie de me battre/g, "Essayez de me battre"], [/est à toi/g, "est à vous"], [/Ne me remercie pas, enfin… si, remercie-moi/g, "Ne me remerciez pas, enfin… si, remerciez-moi"], [/Choisis ton/g, "Choisissez votre"], [/\bAdmire\./g, "Admirez."]];
+const dire = (type, v = {}) => { let t = pick((VOIX[cle || "clawd"] || VOIX.clawd)[type] || VOIX.clawd[type]).replace(/\{(\w+)\}/g, (m, k) => v[k] ?? ""); if (cle !== "friday" && !tu()) for (const [a, b] of VOUS) t = t.replace(a, b); return t; };
+
+const ALIAS_JEUX = { puissance4: /puissance ?(4|quatre)|connect ?4/, morpion: /morpion|tic ?tac ?toe|oxo/, snake: /snake|serpent/, memory: /memory|memoire|paires/,
+  devine: /devine|nombre (mystere|secret)|plus ou moins/, pfc: /\bpfc\b|pierre|ciseau|chifoumi/, pendu: /pendu/, "2048": /2048/ };
+const trouverJeu = (s) => { const n = norm(s || ""); for (const [id, re] of Object.entries(ALIAS_JEUX)) if (n === id || re.test(n)) return id; return null; };
+
+const DETERMINANTS = new Set("un une le la l les des du de d mon ma mes ton ta tes son sa ses joli jolie beau belle petit petite gros grosse grand grande mignon mignonne simple dessin image logo illustration svg".split(" "));
+let dernierDessin = null;                     // { id (bibliothèque) ou null, sujet }
+function dessinBiblio(sujet, texte) {         // dessin tout prêt seulement si le sujet est EXACTEMENT un sujet connu (+ couleur)
+  const n = norm(sujet); const trouves = Object.entries(DESSINS).filter(([, d]) => d.re.test(n)); if (trouves.length !== 1) return null;
+  const [id, d] = trouves[0]; let reste = n.replace(new RegExp(d.re.source, "g"), " ");
+  for (const m of Object.keys(COULEURS)) reste = reste.replace(new RegExp("\\b" + m + "(s|e|es)?\\b", "g"), " ");
+  if (reste.split(" ").some((w) => w && !DETERMINANTS.has(w))) return null;
+  const c = couleurDans(sujet + " " + texte);
+  return { id, nom: d.nom, svg: d.svg.replace(/COUL/g, c ? c[1] : d.defaut) };
+}
+const couleurDans = (t) => { const n = norm(t); return Object.entries(COULEURS).find(([m]) => new RegExp("\\b" + m + "(s|e|es)?\\b").test(n)); };
+
+function agir(it, texte) {                    // l'action choisie est exécutée précisément par le logiciel ; sinon le cerveau répond
+  const n = norm(texte), obj = it.objet.trim(), opt = it.options.trim();
+  switch (it.action) {
+    case "jeu": case "programme": {
+      const id = it.action === "jeu" ? (trouverJeu(obj) || trouverJeu(texte)) : trouverJeu(obj + " " + texte);
+      if (!id) return it.action === "jeu" ? { texte: dire("listeJeux"), liste: true } : { modele: "programme" };
+      if (it.action === "programme" && /\b(regle|regles|joueurs|niveau|modifie|ajoute|ameliore|change|corrige|ia|bot)\b/.test(n) && !/\b(fluo|couleur|sombre|pastel|neon)\b/.test(n)) return { modele: "programme" };
+      const o = optionsJeu(texte), d = decrireOptions(o);
+      return { texte: dire(it.action === "programme" || /\b(html|code)\b/.test(n) ? "jeuCode" : "jeu", { jeu: JEUX[id].nom, opt: d ? " (" + d + ")" : "" }), jeu: id, options: o };
+    }
+    case "dessin": {
+      let sujet = obj.replace(/^(le|la|l|les|ca|ça|celui ci|celle ci)$/i, "");
+      const c = couleurDans(opt + " " + texte);
+      if (!sujet && dernierDessin) {
+        if (dernierDessin.id && c) { const d = DESSINS[dernierDessin.id]; return { texte: dire("recolor", { c: c[0] }), svg: d.svg.replace(/COUL/g, c[1]), dessin: d.nom, id: dernierDessin.id }; }
+        sujet = dernierDessin.sujet;
+      }
+      if (!sujet) return { texte: "Avec plaisir ! Que veux-tu que je dessine ? Un animal, un objet, un paysage… dis-moi." };
+      const b = dessinBiblio(sujet, opt + " " + texte);
+      if (b) return { texte: c ? dire("dessinCouleur", { nom: b.nom, c: c[0] }) : dire("dessin", { nom: b.nom }), svg: b.svg, dessin: b.nom, id: b.id };
+      return { modele: "dessin", objet: sujet, sujet: sujet + (opt ? ", " + opt : c ? ", en " + c[0] : "") };
+    }
+    case "heure": { const d = new Date(); return { texte: dire("heure", { h: d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0") }) }; }
+    case "date": return { texte: dire("date", { d: new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }) };
+    case "blague": return { texte: blague() };
+    case "pile_ou_face": return { texte: pick(["Pile !", "Face !"]) + " " + pick(["La pièce a parlé.", "Le hasard a tranché.", "Verdict sans appel."]) };
+    case "lancer_de": { const f = Math.min(1000, Math.max(2, +((n.match(/(\d+) faces/) || [0, 6])[1]))); return { texte: "Le dé (" + f + " faces) tombe sur " + (1 + Math.floor(Math.random() * f)) + "." }; }
+    case "mot_de_passe": return { texte: motDePasse((/\d/.test(opt) ? norm(opt) + " " : "") + n) };
+    case "minuteur": { const mi = minuteur("minuteur " + chiffres(norm(opt || obj || texte))) || minuteur("minuteur " + chiffres(n)); return mi || { texte: tu() ? "Je veux bien lancer un minuteur, mais je n'ai pas compris la durée : dis-moi par exemple « minuteur de 20 minutes »." : "Je veux bien lancer un minuteur, mais je n'ai pas compris la durée : dites-moi par exemple « minuteur de 20 minutes »." }; }
+    case "calcul": case "conversion": { const c = calcul(norm(obj)) || conversion(chiffres(norm(obj))) || conversion(chiffres(n)) || calcul(chiffres(n)); return c ? { texte: c } : { modele: "discuter" }; }
+    default: return { modele: "discuter" };
+  }
+}
+const LIBELLES = { jeu: "lancer un jeu", dessin: "faire un dessin", programme: "écrire un programme", heure: "donner l'heure", date: "donner la date", blague: "raconter une blague",
+  pile_ou_face: "jouer à pile ou face", lancer_de: "lancer un dé", minuteur: "lancer un minuteur", calcul: "faire un calcul", conversion: "faire une conversion", mot_de_passe: "créer un mot de passe", recherche: "vérifier sur Wikipédia", meteo: "donner la météo" };
+
+/* ================= Les cerveaux : Mini Clawd (discuter), Friday 2.0 (réfléchir, coder), Stark-6.9 (le génie) ================= */
+const PERSO = {
+  clawd: "Tu es Mini Clawd, la version amicale de Jarvis : un ami chaleureux, drôle, curieux et attentionné pour la personne qui te parle. " +
+    "Tu tutoies l'utilisateur, sauf s'il te vouvoie : alors tu le vouvoies poliment. Tu lis vraiment son message et tu réponds à CE qu'il dit : tu rebondis sur ses mots, tu montres de l'empathie quand il raconte quelque chose de difficile, tu poses parfois une petite question en retour. " +
+    "Tu n'emploies jamais « monsieur » ni « madame ». Tu réponds en français correct et naturel, en 1 à 4 phrases, sauf si on te demande plus de détails.",
+  friday: "Tu es Friday 2.0, la version professionnelle de Jarvis : précise, efficace et courtoise. Tu vouvoies l'utilisateur, sans bavardage. " +
+    "Tu réponds en français correct. Pour une question de réflexion, tu raisonnes étape par étape brièvement puis tu conclus. Pour une explication, tu structures en points courts.",
+  stark: "Tu es Stark-6.9, la version la plus brillante de Jarvis : un génie à la Tony Stark, drôle, sarcastique avec tendresse, avec un ego assumé mais jamais méchant (une petite vanterie, puis tu aides vraiment, très bien). " +
+    "Tu tutoies l'utilisateur (sauf s'il te vouvoie). Tu penses aux détails que les autres oublient (cas limites, pièges) et tu les signales. Tu réponds en français, clairement et sans remplissage.",
+};
+const FAITS = () => " Faits sûrs à ton sujet : tu fais partie de Jarvis, créé par Sans (c'est un prénom : ton créateur et propriétaire s'appelle Sans) avec l'aide de Claude, une IA d'Anthropic. Tu fonctionnes entièrement dans le navigateur de l'appareil : rien de ce que l'utilisateur écrit ne sort de l'appareil. Ton cerveau est le modèle " + MODELES[cle].cerveau + ", qui tourne grâce à WebLLM. Si on te demande qui t'a créé ou fabriqué, réponds toujours : Sans, avec l'aide de Claude. Tu as de bonnes connaissances générales : utilise-les pour répondre (jardinage, cuisine, sciences, histoire…). " + (internet ? "Le logiciel peut chercher sur Wikipédia et donner la météo quand tu choisis ces actions ; tu n'as pas accès à l'actualité du jour. " : "Tu n'as pas internet : pour la météo, l'actualité ou les prix du jour, dis que tu ne peux pas les consulter. ") +
+  "Le logiciel s'occupe tout seul des actions quand l'utilisateur les demande : jeux (Puissance 4, Morpion, Snake, Memory, 2048, Pendu, Pierre-feuille-ciseaux, Devine le nombre, en version fluo, sombre, pastel ou aux couleurs choisies), dessins, programmes HTML, heure, minuteur, calculs, conversions. " +
+  "Tu réponds exactement à ce qui est demandé (si on demande trois éléments, tu en donnes trois). Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits : si tu n'es pas sûr, dis-le simplement.";
+const SYSTEME_CODE = " On te demande un programme : ne refuse jamais pour cause de complexité ; écris une version simple mais COMPLÈTE qui fait EXACTEMENT ce qui est demandé. " +
+  "Écris UN SEUL fichier HTML complet (HTML, CSS et JavaScript ensemble, sans aucune ressource externe), propre, qui fonctionne au toucher et sur ordinateur, dans un bloc ```html, suivi d'une ou deux phrases d'explication. " +
+  "Commence par <!doctype html>, mets le style dans <style> et le code dans <script> à la fin du <body>. Vérifie que chaque identifiant utilisé dans le script existe dans le HTML.";
+const SYSTEME_SVG = " L'utilisateur veut un DESSIN de l'objet ou de l'animal demandé (pas un programme, pas un jeu). Écris UN SEUL SVG complet dans un bloc ```svg, qui représente vraiment cet objet : viewBox 0 0 400 400, un fond, puis 8 à 25 formes simples (cercles, ellipses, rectangles, polygones), une par ligne, avec des couleurs vives. Ferme bien chaque balise et termine par </svg>. Puis une seule phrase.";
+const EXEMPLES = {
+  clawd: [
+    { role: "user", content: "salut ça va ?" }, { role: "assistant", content: "Salut ! Ça va super, merci. Et toi, ta journée se passe bien ?" },
+    { role: "user", content: "qui t'a créé ?" }, { role: "assistant", content: "C'est Sans qui m'a créé, avec un coup de main de Claude. Et je tourne entièrement sur ton appareil, rien ne sort d'ici !" },
+    { role: "user", content: "jsuis crevé, grosse journée au boulot" }, { role: "assistant", content: "Oh, ça a l'air d'avoir été intense… Qu'est-ce qui t'a le plus épuisé ? En attendant, un bon repas et une soirée tranquille, tu l'as bien mérité." },
+  ],
+  friday: [
+    { role: "user", content: "Qui vous a créé ?" }, { role: "assistant", content: "J'ai été créé par Sans, avec l'aide de Claude. Je fonctionne entièrement sur votre appareil." },
+    { role: "user", content: "Un train part à 14 h et roule à 90 km/h. Quelle distance a-t-il parcourue à 16 h 30 ?" }, { role: "assistant", content: "Durée : 2,5 h.\nDistance : 90 × 2,5 = 225 km.\nConclusion : 225 km." },
+  ],
+  stark: [
+    { role: "user", content: "qui t'a créé ?" }, { role: "assistant", content: "Sans, avec l'aide de Claude. Disons qu'ils ont eu du génie… et que j'ai fait le reste." },
+  ],
+};
+const EX_DESSIN = [{ role: "user", content: "Dessine une maison" }, { role: "assistant", content: "Voici une maison.\n```svg\n" + DESSINS.maison.svg.replace(/COUL/g, "#f2c48d") + "\n```" }];
+const MODELES = {
+  clawd:  { nom: "Mini Clawd", desc: "Pour discuter : amical, rapide, plein de personnalité", cerveau: "Qwen 3.5 (2 milliards de paramètres)", id: "Qwen3.5-2B-q4f16_1-MLC", id32: "Qwen3.5-2B-q4f32_1-MLC", dl: "environ 1,3 Go", ordi: { cerveau: "Qwen 3.5 (4 milliards de paramètres)", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", mots: 450 }, ctx: 6000, temp: 0.6, mots: 380, motsCode: 2600 },
+  friday: { nom: "Friday 2.0", desc: "Plus intelligent : réflexion et code, ton professionnel", cerveau: "Qwen 3.5 (4 milliards de paramètres)", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", ctx: 6000, temp: 0.3, mots: 700, motsCode: 3000, lourd: true },
+  stark:  { nom: "Stark-6.9", desc: "Le plus brillant : réfléchit avant de répondre, drôle, avec un ego", cerveau: "Qwen 3.5 (4 milliards de paramètres), en mode réflexion", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", ctx: 5000, temp: 0.6, topp: 0.95, mots: 900, motsCode: 3000, pense: true, lourd: true, tresLourd: true },
+};
+const CLES = [...Object.keys(MODELES), "vision"];
+const ordi = !/iPad|iPhone|iPod|Android|Mobile/i.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+for (const m of Object.values(MODELES)) if (ordi && m.ordi) Object.assign(m, m.ordi);   // sur ordinateur, Mini Clawd profite du cerveau plus intelligent
+const ua = navigator.userAgent, apple = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+let echecs = []; try { echecs = JSON.parse(localStorage.getItem("jarvis_echecs") || "[]").filter((k) => CLES.includes(k)); } catch (e) {}
+try { const mort = localStorage.getItem("jarvis_essai");
+  if (mort) { if (CLES.includes(mort) && !echecs.includes(mort)) echecs.push(mort); localStorage.setItem("jarvis_echecs", JSON.stringify(echecs)); localStorage.removeItem("jarvis_essai"); } } catch (e) {}
+const marquer = (k) => { try { k ? localStorage.setItem("jarvis_essai", k) : localStorage.removeItem("jarvis_essai"); } catch (e) {} };
+addEventListener("pagehide", () => { marquer(null); try { moteur && moteur.unload(); } catch (e) {} });
+
+let choix = "clawd"; try { choix = localStorage.getItem("jarvis_cerveau") || "clawd"; } catch (e) {}
+if (!MODELES[choix]) choix = "clawd";
+let idChat = null, prechauffe = null; const vitesse = {};
+const systeme = () => PERSO[cle] + FAITS() + FORMAT_T();
+const prefixe = () => [{ role: "system", content: systeme() }, ...EX_JSON(cle), ...(prechauffe && prechauffe.cle === cle && prechauffe.sys === systeme() ? prechauffe.msgs : [])];
+async function rechauffer() {          // le cerveau lit ses consignes dès le réveil : le premier message n'attend plus
+  prechauffe = null; const u = { role: "user", content: cle === "friday" ? "Bonjour." : "coucou" };
+  try { const r = await moteur.chat.completions.create({ model: idChat, messages: [...prefixe(), u], max_tokens: 60, temperature: 0, stream: false, extra_body: { enable_thinking: false }, response_format: { type: "json_object", schema: SCHEMA(false) } });
+    const a = r.choices[0].message.content || ""; if (a && r.choices[0].finish_reason === "stop") prechauffe = { cle, sys: systeme(), msgs: [u, { role: "assistant", content: a }] }; } catch (e) {}
+}
+let moteur = null, cle = null, occupe = false, f16 = true, gros = false, chargement = false, wl = null, arret = false;
+const resoudre = () => (echecs.includes(choix) ? "clawd" : choix);
+function majPastille() { $("nom-modele").textContent = MODELES[resoudre()].nom; }
+function dessinerMenu() {
+  const p = $("pop"); p.innerHTML = "";
+  Object.entries(MODELES).forEach(([k, m]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "presse" + (k === resoudre() ? " actif" : "");
+    b.innerHTML = "<span class='coche'>✓</span><span class='tx'><b></b><small></small></span>"; b.querySelector("b").textContent = m.nom; b.querySelector("small").textContent = m.desc + (echecs.includes(k) ? " (a fait planter cet appareil)" : "");
+    b.addEventListener("click", () => { fermerMenu(); choisirModele(k); }); p.appendChild(b);
+  });
+}
+function fermerMenu() { $("pop").classList.remove("ouvert"); $("modele").setAttribute("aria-expanded", "false"); }
+$("modele").addEventListener("click", (e) => { e.stopPropagation(); const o = $("pop").classList.toggle("ouvert"); $("modele").setAttribute("aria-expanded", String(o)); if (o) dessinerMenu(); });
+addEventListener("click", (e) => { if (!e.target.closest("#pop")) fermerMenu(); });
+
+async function chargerModele(k) {
+  if (!moteur && !wl) wl = await import("./webllm.js");
+  const m = MODELES[k], id = f16 ? m.id : m.id32;
+  const rappel = (r) => { const p = r.progress || 0; progression(p, p < 1 ? (/cache/i.test(r.text || "") ? "Je me réveille… " : "Premier réveil : je télécharge " + m.nom + " (" + m.dl + ", une seule fois). ") + Math.round(p * 100) + " %" : "Prêt."); };
+  marquer(k);
+  if (!moteur) moteur = await wl.CreateMLCEngine(id, { initProgressCallback: rappel });
+  else { moteur.setInitProgressCallback(rappel); await moteur.reload(id); }
+  idChat = id;
+  marquer(null); cle = k; progression(1, "Je m'échauffe… (lecture de mes consignes, une seule fois)"); await rechauffer(); $("charge").style.display = "none";
+}
+async function choisirModele(k) {
+  if (chargement || occupe) return;
+  const m = MODELES[k];
+  if (m.lourd && !gros && cle !== k) {
+    if (!confirm(m.nom + " est plus gros (" + m.dl + ")." + (m.tresLourd ? " C'est le plus gourmand : sur un iPad de 6 Go, Safari peut fermer la page." : " Cet appareil risque de ralentir ou de fermer la page.") + " Essayer quand même ?")) return;
+    echecs = echecs.filter((x) => x !== k); try { localStorage.setItem("jarvis_echecs", JSON.stringify(echecs)); } catch (e) {}
+  }
+  choix = k; try { localStorage.setItem("jarvis_cerveau", k); } catch (e) {} majPastille();
+  const cible = resoudre(); if (cible === cle || !moteur) return;
+  if (cle && MODELES[cible].id === MODELES[cle].id) { cle = cible; chargement = true; majBouton(); progression(1, "Je change de personnalité…"); await rechauffer(); $("charge").style.display = "none"; chargement = false; majBouton(); return; }
+  chargement = true; majBouton(); progression(0, "Changement de cerveau…");
+  try { await chargerModele(cible); } catch (e) {
+    marquer(null); if (!echecs.includes(cible)) echecs.push(cible); try { localStorage.setItem("jarvis_echecs", JSON.stringify(echecs)); } catch (e2) {}
+    $("charge").style.display = "none"; info(m.nom + " n'a pas pu se charger : " + (e && e.message ? e.message : e) + ". Je reste sur Mini Clawd.");
+    choix = "clawd"; majPastille(); try { await chargerModele("clawd"); } catch (e2) {}
+  }
+  chargement = false; majBouton();
+}
+async function demarrer() {
+  if (!navigator.gpu) { info("Ce navigateur n'a pas WebGPU, dont j'ai besoin pour réfléchir (mes jeux et mes réflexes marchent quand même). Sur iPad : mettez iPadOS à jour, puis Réglages → Apps → Safari → Avancé → Fonctionnalités expérimentales → WebGPU."); return; }
+  chargement = true; majBouton();
+  try {
+    const ad = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }); f16 = !!(ad && ad.features.has("shader-f16"));
+    gros = apple ? !!((ad && ad.limits && ad.limits.maxBufferSize >= 2 ** 30) || navigator.hardwareConcurrency >= 8) : ordi;
+    if (MODELES[resoudre()].lourd && !gros) { choix = "clawd"; try { localStorage.setItem("jarvis_cerveau", "clawd"); } catch (e) {} majPastille(); }
+    progression(0, "Je me réveille…"); await chargerModele(resoudre()); zone.focus();
+  } catch (e) {
+    marquer(null); $("charge").style.display = "none";
+    info("Je n'arrive pas à me réveiller : " + (e && e.message ? e.message : e) + (/memory|OOM|device/i.test(String(e)) ? " — fermez les autres apps et rouvrez-moi." : /fetch|network/i.test(String(e)) ? " — la première fois, il faut du Wi-Fi pour me télécharger." : ""));
+  }
+  chargement = false; majBouton();
+}
+
+/* ================= La vue : un petit modèle (SmolVLM, ~200 Mo) décrit la photo, puis le cerveau répond ================= */
+let vis = null;
+async function chargerVision(rappel) {
+  if (vis) return vis;
+  if (echecs.includes("vision")) throw new Error("l'analyse de photo a déjà fait planter cet appareil");
+  if (!navigator.gpu) throw new Error("WebGPU indisponible");
+  marquer("vision");
+  try {
+    const T = await import("./vision/transformers.min.js");
+    T.env.allowLocalModels = false; T.env.backends.onnx.wasm.wasmPaths = new URL("./vision/", location.href).href; T.env.backends.onnx.wasm.numThreads = 1;
+    const id = "HuggingFaceTB/SmolVLM-256M-Instruct";
+    const processor = await T.AutoProcessor.from_pretrained(id);
+    const model = await T.AutoModelForVision2Seq.from_pretrained(id, { dtype: { embed_tokens: "fp16", vision_encoder: "q4", decoder_model_merged: "q4" }, device: "webgpu",
+      progress_callback: (p) => { if (p && p.status === "progress" && rappel) rappel(Math.round(p.progress || 0)); } });
+    vis = { T, processor, model };
+  } finally { marquer(null); }
+  return vis;
+}
+async function decrire(blob, question, rappel) {
+  const v = await chargerVision(rappel); marquer("vision");
+  try {
+    const image = await v.T.RawImage.fromBlob(blob);
+    const ocr = /\b(texte|lis|lire|ecrit|ecrite|document|panneau|ticket|ecriture)\b/.test(norm(question || ""));
+    const q = ocr ? "Transcribe all the text visible in the image, then briefly describe the image." : "Describe this image in detail.";
+    const messages = [{ role: "user", content: [{ type: "image" }, { type: "text", text: q }] }];
+    const texte = v.processor.apply_chat_template(messages, { add_generation_prompt: true });
+    const inputs = await v.processor(texte, [image], { do_image_splitting: false });
+    const sortie = await v.model.generate({ ...inputs, max_new_tokens: 160 });
+    const dec = v.processor.batch_decode(sortie.slice(null, [inputs.input_ids.dims.at(-1), null]), { skip_special_tokens: true });
+    return String(dec[0] || "").trim();
+  } finally { marquer(null); }
+}
+async function libererVision() { if (!vis) return; try { await vis.model.dispose(); } catch (e) {} vis = null; }
+
+/* ================= Pièces jointes ================= */
+const MAX_FICHIER = 4000; let pj = [];
+function dessinerPuces() {
+  puces.innerHTML = ""; puces.style.display = pj.length ? "flex" : "none";
+  pj.forEach((f, i) => { const s = document.createElement("span"), n = document.createElement("b"); n.textContent = f.nom;
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "✕"; x.addEventListener("click", () => { pj.splice(i, 1); dessinerPuces(); });
+    s.append(n, x); puces.appendChild(s); });
+}
+function reduire(fichier) {
+  return new Promise((ok) => { const u = URL.createObjectURL(fichier), im = new Image();
+    im.onload = () => {
+      const dessiner = (max) => { const r = max / Math.max(im.width, im.height, max), c = document.createElement("canvas"); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); return c; };
+      const petit = dessiner(220).toDataURL("image/jpeg", .7);
+      dessiner(768).toBlob((b) => { URL.revokeObjectURL(u); ok({ vignette: petit, blob: b }); }, "image/jpeg", .85);
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); ok({ vignette: "", blob: null }); }; im.src = u; });
+}
+$("joindre").addEventListener("click", () => $("fichier").click());
+$("fichier").addEventListener("change", async (e) => {
+  const notes = new Set();
+  for (const f of e.target.files) {
+    if (f.type.startsWith("image/")) { const r = await reduire(f); pj.push({ nom: f.name, vignette: r.vignette, blob: r.blob, texte: "" }); notes.add("Photo jointe : un petit modèle de vision la décrira à l'envoi (téléchargement unique d'environ 200 Mo)."); }
+    else if (f.type === "application/pdf" || /\.(pdf|docx?|xlsx?|pptx?)$/i.test(f.name)) notes.add(f.name + " : ce format n'est pas lisible (seuls les fichiers texte le sont).");
+    else { try { let t = await f.text(); if (t.length > MAX_FICHIER) { t = t.slice(0, MAX_FICHIER); notes.add(f.name + " : je ne lis que le début du fichier."); } pj.push({ nom: f.name, texte: t }); } catch (err) { notes.add(f.name + " : lecture impossible."); } }
+  }
+  e.target.value = ""; dessinerPuces(); if (notes.size) info([...notes].join("\n"));
+});
+
+/* ================= Écriture fluide : le texte est lissé, même si le cerveau avance par à-coups ================= */
+function ecrivain(co) {
+  const p = document.createElement("div"); p.className = "flux en-cours"; const nd = document.createTextNode(""); p.appendChild(nd); co.appendChild(p);
+  let cible = "", vu = 0, acc = 0, demarre = false, fini = false, raf = 0, tPrec = 0, tPremier = 0, t0 = performance.now(), n = 0, resoudre_;
+  const fin = new Promise((ok) => (resoudre_ = ok));
+  function boucle(ts) {
+    raf = 0; if (!tPrec) tPrec = ts; const dt = Math.min(100, ts - tPrec) / 1000; tPrec = ts;
+    const reste = cible.length - vu;
+    if (reste > 0) {
+      if (!demarre) { if (reste >= 18 || fini || ts - t0 > 900) demarre = true; }
+      if (demarre) {
+        const duree = Math.max(.4, (performance.now() - tPremier) / 1000), recu = cible.length / duree;
+        const vitesse = fini ? Math.max(120, reste / .5) : Math.min(320, Math.max(14, recu * 1.05 + Math.max(0, reste - 40) * 2.5));
+        acc += vitesse * dt; const k = Math.floor(acc);
+        if (k > 0) { acc -= k; vu = Math.min(cible.length, vu + k); nd.data = cible.slice(0, vu); if (++n % 2 === 0 && proche()) bas(); }
+      }
+    }
+    if (vu < cible.length || !fini) planifier(); else { p.classList.remove("en-cours"); resoudre_(); }
+  }
+  function planifier() { if (!raf) raf = requestAnimationFrame(boucle); }
+  return {
+    pousser(t) { if (!tPremier && t) tPremier = performance.now(); cible = t; if (vu > cible.length) vu = cible.length; planifier(); },
+    async terminer() { fini = true; planifier(); setTimeout(() => { vu = cible.length; nd.data = cible; p.classList.remove("en-cours"); resoudre_(); }, 4000); await fin; nd.data = cible; },
+    noeud: p,
+  };
+}
+
+/* ================= Conversation ================= */
+function decouper(brut, pense) {      // sépare la réflexion (<think>…</think>) de la réponse
+  const tr = brut.replace(/^\s+/, ""); let pensee = null, fini = false, reponse = brut;
+  if (tr.startsWith("<think>")) { const i = tr.indexOf("</think>"); if (i < 0) { pensee = tr.slice(7); reponse = ""; } else { pensee = tr.slice(7, i); fini = true; reponse = tr.slice(i + 8); } }
+  else if (tr.length > 0 && tr.length < 7 && "<think>".startsWith(tr)) reponse = "";
+  else if (pense && tr.includes("</think>")) { const i = tr.indexOf("</think>"); pensee = tr.slice(0, i); fini = true; reponse = tr.slice(i + 8); }
+  return { pensee, fini, reponse: reponse.replace(/^\s+/, "") };
+}
+function bloc(rep) {                  // premier bloc de code ou de dessin (même s'il n'est pas encore fermé)
+  const i = rep.indexOf("```");
+  if (i >= 0) { const nl = rep.indexOf("\n", i), lang = rep.slice(i + 3, nl < 0 ? rep.length : nl).trim().toLowerCase(), debut = nl < 0 ? rep.length : nl + 1, j = rep.indexOf("```", debut), ferme = j >= 0, code = rep.slice(debut, ferme ? j : rep.length);
+    const type = lang === "svg" || /^\s*<svg/i.test(code) ? "svg" : (lang.startsWith("html") || /<!doctype|<html|<body/i.test(code)) ? "html" : "code"; return { type, code, ferme, lignes: code.split("\n").length }; }
+  const s = rep.indexOf("<svg"); if (s >= 0) { const e = rep.indexOf("</svg>", s), ferme = e >= 0, code = rep.slice(s, ferme ? e + 6 : rep.length); return { type: "svg", code, ferme, lignes: code.split("\n").length }; }
+  return null;
+}
+function visible(rep) {                // ce qui s'écrit à l'écran pendant la génération : le texte, sans le code ni les balises
+  return rep.replace(/```[\s\S]*?(```|$)/g, "").replace(/<svg[\s\S]*?(<\/svg>|$)/g, "").replace(/\[\[jeu:[a-z0-9]*\]?\]?/g, "").replace(/\[\[[^\]]*$/, "").replace(/`{1,2}$/, "").replace(/\n{3,}/g, "\n\n").replace(/^\s+/, "");
+}
+function qualite(rep, q) {              // détecte les « tics » : réponse vide, simple recopie de la question, boucle
+  const r = rep.trim(); if (r.length < 4 || r === "…") return "réponse vide";
+  const mq = norm(q).split(" ").filter((w) => w.length > 2), mr = norm(r).split(" ");
+  if (mq.length >= 2 && mr.length <= mq.length * 1.6 + 2 && mq.filter((w) => mr.includes(w)).length / mq.length >= 0.7) return "recopie de la demande";
+  if (/(.{12,}?)\1{2,}/s.test(r)) return "répétitions";
+  return null;
+}
+function tester(code) {                // exécute le programme dans une zone isolée, sans réseau, et relève les erreurs
+  return new Promise((ok) => {
+    const f = document.createElement("iframe"), id = Math.random().toString(36).slice(2); let err = null;
+    f.setAttribute("sandbox", "allow-scripts"); f.style.cssText = "position:fixed;left:-9999px;top:0;width:360px;height:640px;border:0;visibility:hidden";
+    const on = (e) => { if (e.source === f.contentWindow && e.data && e.data.jv === id && !err) err = e.data.m; }; addEventListener("message", on);
+    const garde = `<script>(function(){function s(m){try{parent.postMessage({jv:"${id}",m:String(m).slice(0,200)},"*")}catch(e){}}onerror=function(m,u,l){s(m+(l?" (ligne "+l+")":""))};addEventListener("unhandledrejection",function(e){s(e.reason&&e.reason.message||e.reason)})})()<\/script>`;
+    f.srcdoc = CSP_SANS_RESEAU + garde + code; document.body.appendChild(f);
+    setTimeout(() => { removeEventListener("message", on); f.remove(); ok(err); }, 1500);
+  });
+}
+function reparerSVG(code) {               // dessin coupé en route : on garde ce qui est complet et on referme proprement
+  let c = code.slice(0, code.lastIndexOf(">") + 1); if (!/^\s*<svg/i.test(c)) return null;
+  const ouverts = []; for (const m of c.matchAll(/<(\/?)([a-zA-Z]+)[^>]*?(\/?)>/g)) { if (m[3]) continue; if (m[1]) { if (ouverts[ouverts.length - 1] === m[2]) ouverts.pop(); } else ouverts.push(m[2]); }
+  while (ouverts.length) c += "</" + ouverts.pop() + ">";
+  const doc = new DOMParser().parseFromString(c, "image/svg+xml"); return doc.querySelector("parsererror") ? null : c;
+}
+async function controler(rep, ajouter) {   // vérifie ce que le cerveau vient de produire ; renvoie une erreur éventuelle
+  const b = bloc(rep); if (!b || !b.ferme && b.type !== "svg") return null;
+  if (b.type === "html") {
+    const s = ajouter("Test du programme"); const err = await tester(b.code);
+    if (err) { s.e = "echec"; s.l = "Erreur détectée"; s.d = err; majEtape(s); return { erreur: err, type: "html" }; }
+    s.e = "fini"; s.l = "Lancé sans erreur (vérifie qu'il fait bien ce que tu veux)"; majEtape(s); return null;
+  }
+  if (b.type === "svg") {
+    const s = ajouter("Vérification du dessin"); const doc = new DOMParser().parseFromString(b.code, "image/svg+xml"), pe = doc.querySelector("parsererror");
+    if (pe || !doc.documentElement || doc.documentElement.nodeName !== "svg") { const err = (pe ? pe.textContent : "balise svg manquante").split("\n")[0].slice(0, 160); s.e = "echec"; s.l = "Dessin invalide"; s.d = err; majEtape(s); return { erreur: err, type: "svg" }; }
+    s.e = "fini"; s.l = "Dessin valide"; majEtape(s); return null;
+  }
+  return null;
+}
+
+function historique(json, place = 0) {             // les derniers échanges, tels que le cerveau les a écrits : il n'a pas à tout relire à chaque message
+  const msgs = courante.msgs.slice(0, -1), lim = Math.max(1500, MODELES[cle || "clawd"].ctx - place);
+  let debut = courante.debut || 0; if (debut > msgs.length) debut = 0;
+  const taille = (i) => msgs.slice(i).reduce((s, m) => s + (m.brut || m.content || "").length + (m.suite || []).reduce((t, x) => t + x.content.length, 0), 0);
+  if (taille(debut) > lim) { let i = debut; while (i < msgs.length - 1 && taille(i) > lim * 0.55) i++; while (i < msgs.length && msgs[i].role !== "user") i++; debut = i; courante.debut = debut; }
+  const sansCode = (c) => c.replace(/```[\s\S]*?(```|$)/g, (x) => (/svg/i.test(x.slice(0, 8)) ? "[dessin affiché]" : "[programme affiché]")).replace(/<svg[\s\S]*?<\/svg>/g, "[dessin affiché]");
+  const out = msgs.slice(debut).flatMap((m) => {
+    if (m.role !== "assistant") return [{ role: m.role, content: m.content || "" }];
+    if (json && m.brut) return [{ role: "assistant", content: m.brut }, ...(m.suite || [])];      // mot pour mot, suites comprises : le cerveau n'a rien à relire
+    if (json) return [{ role: "assistant", content: JSON.stringify({ action: m.action || "discuter", objet: "", options: "", reponse: sansCode(m.texte || m.content || "").slice(0, 700) }) }];
+    return [{ role: "assistant", content: sansCode(m.texte || m.content || "") }];
+  }).filter((m) => m.content);
+  while (out.length && out[0].role !== "user") out.shift();
+  const fusion = []; for (const m of out) { if (fusion.length && fusion[fusion.length - 1].role === m.role) fusion[fusion.length - 1].content += "\n" + m.content; else fusion.push({ ...m }); }
+  return fusion;
+}
+
+async function envoyer(texte, fichiers) {
+  try { await envoyerVraiment(texte, fichiers); }
+  catch (e) { info("Oups, un souci technique : " + (e && e.message ? e.message : e) + ". Tu peux réessayer."); try { marquer(null); } catch (x) {} }
+  finally { if (occupe) { occupe = false; majBouton(); } }
+}
+async function envoyerVraiment(texte, fichiers) {
+  occupe = true; arret = false; majBouton();
+  if (!courante) nouvelleConv();
+  const premier = !courante.msgs.length; accueil.style.display = "none";
+  const vue = texte.trim();
+  const mu = { role: "user", content: vue, texte: vue, fichiers: fichiers.map((f) => ({ nom: f.nom, vignette: f.vignette || "" })) };
+  courante.msgs.push(mu); if (vue) courante.vous = vouvoie(vue) || (courante.vous && !/\b(tu|toi)\b/.test(norm(vue)));
+  if (premier) courante.titre = (vue || fichiers[0]?.nom || "Discussion").slice(0, 40);
+  courante.maj = Date.now(); dessinerListe(); bulle("moi", vue, mu.fichiers);
+  const ui = bulleIA(); ui.co.innerHTML = '<span class="points"><i></i><i></i><i></i></span>'; bas();
+  const etapes = [];
+  const ajouter = (l, e = "en-cours", d = "") => { const s = { l, e, d }; ui.et.appendChild(creerEtape(s)); etapes.push(s); if (proche()) bas(); return s; };
+  const clore = (s, l) => { s.e = "fini"; if (l) s.l = l; majEtape(s); };
+  const sauverEtapes = () => etapes.filter((s) => s.el && s.el.isConnected).map((s) => ({ l: s.l, e: s.e === "en-cours" ? "fini" : s.e, d: (s.d || "").slice(0, 3000) }));
+  const M = MODELES[cle];
+
+  // 0. Pièces jointes : lues et décrites avant que le cerveau réponde
+  let contenu = vue;
+  for (const f of fichiers) if (f.texte) { const s = ajouter("Lecture de « " + f.nom + " »"); contenu += `\n\n[Fichier « ${f.nom} »]\n\`\`\`\n${f.texte}\n\`\`\``; clore(s, "Fichier lu : " + f.nom); }
+  for (const f of fichiers.filter((x) => x.blob).slice(0, 2)) {
+    const s = ajouter("Analyse de la photo « " + f.nom + " »");
+    try { const leg = await decrire(f.blob, vue, (p) => { s.l = "Chargement de la vue : " + p + " %"; majEtape(s); }); s.d = leg; clore(s, "Photo analysée : « " + f.nom + " »");
+      contenu += `\n\n[Description automatique (en anglais, peut être imprécise) de la photo « ${f.nom} » : ${leg}]\nRéponds en français en t'appuyant sur cette description.`; }
+    catch (e) { s.e = "echec"; s.l = "Analyse de la photo impossible"; s.d = String(e && e.message || e); majEtape(s); contenu += `\n\n[Photo « ${f.nom} » jointe, mais son analyse a échoué.]`; }
+  }
+  if (fichiers.some((x) => x.blob)) await libererVision();
+  if (!contenu.trim()) contenu = "(pièce jointe)";
+  if (contenu.length > 3500) contenu = contenu.slice(0, 3500) + "\n[…message coupé, trop long]";
+  { const c = vue && enClair(vue); if (c) contenu += "\n(En français standard : « " + c + " »)"; }
+  mu.content = contenu;
+
+  // Génération en flux, avec étapes visibles (réflexion, rédaction…)
+  async function passe(messages, opt = {}) {
+    const json = !!opt.json, penser = !!opt.penser; ui.co.innerHTML = ""; const ecr = ecrivain(ui.co);
+    let brut = "", sPense = null, sCode = null, tPense = performance.now(), planif = false, coupe = null, tRep = 0, nRep = 0, fin = null; const t0 = performance.now();
+    const stopper = (raison) => { if (coupe) return; coupe = raison; try { moteur.interruptGenerate(); } catch (e) {} };
+    const maj = () => {
+      planif = false; let pensee = null, finiP = false, rep = "";
+      if (json) { const p = penser ? lireChamp(brut, "reflexion") : null; if (p) { pensee = p.v; finiP = p.fini; } const a = lireChamp(brut, "action"); const r = lireChamp(brut, "reponse");
+        rep = r ? r.v : ""; if (a && a.fini && a.v !== "discuter" && !opt.montrerTout) rep = ""; }
+      else { const d = decouper(brut, penser); pensee = d.pensee; finiP = d.fini; rep = d.reponse; }
+      if (pensee !== null && pensee !== undefined && (pensee.trim() || !finiP)) {
+        if (!sPense) { sPense = ajouter("Réflexion"); sPense.l = "Réflexion…"; }
+        sPense.d = pensee.trim();
+        if (finiP && sPense.e === "en-cours") { sPense.e = "fini"; sPense.l = "Réflexion · " + Math.max(1, Math.round((performance.now() - tPense) / 1000)) + " s"; }
+        else if (!finiP && (pensee.length > 1500 || performance.now() - t0 > 50000)) stopper("reflexion");
+        majEtape(sPense);
+      }
+      const bl = json ? null : bloc(rep), nomBloc = bl ? (bl.type === "svg" ? "Dessin" : bl.type === "html" ? "Programme" : "Code") : "";
+      if (bl) { if (!sCode) sCode = ajouter(bl.type === "svg" ? "Création du dessin" : bl.type === "html" ? "Rédaction du programme" : "Rédaction du code");
+        if (bl.ferme) { if (sCode.e === "en-cours") { sCode.e = "fini"; sCode.l = nomBloc + " écrit · " + bl.lignes + " lignes"; majEtape(sCode); } }
+        else { sCode.l = (bl.type === "svg" ? "Création du dessin" : bl.type === "html" ? "Rédaction du programme" : "Rédaction du code") + " · " + bl.lignes + " lignes"; majEtape(sCode); } }
+      const vis = json ? rep : visible(rep);
+      if (/(.{12,}?)\1{3,}/s.test(vis.slice(-600)) || (!json && /(.{20,}?)\1{3,}/s.test(rep.slice(-1200)))) stopper("boucle");
+      else if (performance.now() - t0 > 240000) stopper("duree");
+      ecr.pousser(vis);
+    };
+    try {
+      const flux = await moteur.chat.completions.create({ model: idChat, messages, stream: true, max_tokens: opt.max, temperature: opt.temp ?? M.temp, top_p: M.topp || 0.9,
+        frequency_penalty: opt.freq ?? 0.2, presence_penalty: opt.code ? 0 : 0.1, extra_body: { enable_thinking: !json && penser },
+        ...(json ? { response_format: { type: "json_object", schema: opt.schema || SCHEMA(penser) } } : {}) });
+      marquer(cle);
+      for await (const morceau of flux) {
+        const fr = morceau.choices[0]?.finish_reason; if (fr) fin = fr;
+        const t = morceau.choices[0]?.delta?.content || ""; if (!t) continue;
+        if (!tRep) tRep = performance.now(); nRep += t.length;
+        brut += t; if (!planif) { planif = true; requestAnimationFrame(maj); }
+      }
+    } catch (e) { if (!brut) brut = json ? JSON.stringify({ action: "discuter", objet: "", options: "", reponse: "Désolé, une erreur est survenue : " + (e && e.message ? e.message : e) }) : "Désolé, une erreur est survenue : " + (e && e.message ? e.message : e); coupe = coupe || "erreur"; }
+    if (tRep && nRep > 80) vitesse[cle] = Math.round(nRep / ((performance.now() - tRep) / 1000));
+    marquer(null); maj(); if (sPense && sPense.e === "en-cours") { sPense.e = "fini"; sPense.l = "Réflexion · " + Math.max(1, Math.round((performance.now() - tPense) / 1000)) + " s"; majEtape(sPense); }
+    if (sCode && sCode.e === "en-cours") { sCode.e = coupe ? "echec" : "fini"; majEtape(sCode); }
+    await ecr.terminer();
+    if (json) {
+      let j = null; try { j = JSON.parse(brut.replace(/<think>[\s\S]*?<\/think>/g, "").trim()); } catch (e) {}
+      if (!j) { const r = lireChamp(brut, "reponse"), a = lireChamp(brut, "action"); j = { action: a && ACTIONS.includes(a.v) ? a.v : "discuter", objet: (lireChamp(brut, "objet") || {}).v || "", options: (lireChamp(brut, "options") || {}).v || "", reponse: r ? r.v : "" }; }
+      if (!ACTIONS.includes(j.action)) j.action = "discuter";
+      let rep = String(j.reponse || "").trim(); if (coupe === "boucle") rep = rep.replace(/(.{12,}?)\1{2,}/gs, "$1");
+      return { it: { action: j.action, objet: String(j.objet || ""), options: String(j.options || "") }, rep, coupe, brut: coupe || (fin && fin !== "stop") ? null : brut };
+    }
+    const d = decouper(brut, penser); let rep = d.reponse; if (coupe === "boucle") rep = rep.replace(/(.{12,}?)\1{2,}/gs, "$1");
+    return { rep, coupe, brut: coupe || (fin && fin !== "stop") ? null : brut };
+  }
+
+  // 1. Le cerveau lit le message, décide de l'action et répond (un seul passage)
+  const sys = systeme();
+  const base = [...prefixe(), ...historique(true, Math.max(0, contenu.length - 300)), { role: "user", content: contenu }];
+  const penserOK = !!M.pense && (vitesse[cle] === undefined || vitesse[cle] >= 30);   // la réflexion seulement si l'appareil est assez rapide
+  let R = await passe(base, { json: true, penser: penserOK, max: penserOK ? 1100 : M.mots });
+  if (!arret && R.coupe === "erreur" && /context|window|exceed|longueur|length/i.test(R.rep)) { courante.debut = courante.msgs.length - 1; clore(ajouter("Conversation trop longue : je repars de ce message")); base.splice(prefixe().length, base.length - prefixe().length - 1); R = await passe(base, { json: true, max: M.mots }); }
+  if (!arret && R.coupe === "reflexion") { clore(ajouter("Assez réfléchi : je réponds")); R = await passe(base, { json: true, max: M.mots }); }
+  let it = R.it, brutJSON = R.brut, rep = R.rep;
+  if (!arret && it.action === "discuter") {
+    const prob = qualite(rep, vue);
+    if (prob) {
+      const sq = ajouter("Réponse peu satisfaisante : je recommence"); sq.d = "Problème détecté : " + prob; majEtape(sq);
+      R = await passe([{ role: "system", content: sys + " IMPORTANT : réponds vraiment au message, par des phrases complètes et utiles, sans recopier la question ni te répéter." }, ...base.slice(1)], { json: true, temp: 0.85, freq: 0.6, max: M.mots });
+      it = R.it; rep = R.rep; brutJSON = null; clore(sq, "Nouvelle réponse"); if (it.action === "discuter" && qualite(rep, vue)) rep = "Je n'ai pas bien saisi. Tu peux me le dire autrement ?";
+    }
+  }
+  if (it.action !== "discuter") { const s = ajouter("Demande comprise : " + LIBELLES[it.action]); s.d = (it.objet ? "Objet : " + it.objet + "\n" : "") + (it.options ? "Options : " + it.options : ""); clore(s); }
+  if (it.action === "discuter" && /\b(mdp|mot de passe|mots de passe)\b/.test(norm(vue)) && /\b(gener|genere|cree|creer|fais|fait|donne|invente|trouve)/.test(norm(vue))) it = { action: "mot_de_passe", objet: "", options: "" };   // sécurité : un mot de passe vient toujours du générateur aléatoire de l'appareil
+  if (!internet && (it.action === "recherche" || it.action === "meteo")) it = { action: "discuter", objet: "", options: "" };
+  let r;
+  if (arret) r = { texte: "D'accord, j'arrête." };
+  else if (it.action === "discuter") r = { modele: "discuter" };
+  else if (it.action === "meteo") { const s = ajouter("Météo : je consulte Open-Meteo"); try { r = await meteo(it.objet, it.options + " " + vue); clore(s, "Météo reçue d'Open-Meteo"); } catch (e) { s.e = "echec"; s.l = "Météo indisponible"; s.d = String(e && e.message || e); majEtape(s); r = { texte: "Je n'arrive pas à joindre le service météo pour l'instant (pas de connexion ?). Réessaie dans un moment." }; } }
+  else if (it.action === "recherche") r = { modele: "recherche", q: it.objet || vue };
+  else r = agir(it, vue);
+
+  let msg;
+  if (r.texte !== undefined) {               // 2a. action exécutée par le logiciel
+    let texteR = r.texte;
+    if (r.svg) { const s1 = ajouter("Dessin : " + r.dessin); clore(s1, "Dessin prêt : " + r.dessin); texteR = r.texte + "\n```svg\n" + r.svg + "\n```"; dernierDessin = { id: r.id || null, sujet: r.dessin }; }
+    ui.co.innerHTML = miseEnForme(texteR); msg = { role: "assistant", content: texteR, texte: texteR, jeu: r.jeu, options: r.options, liste: r.liste, sources: r.sources, action: it.action };
+    if (brutJSON) msg.brut = brutJSON;
+    ajouterJeux(ui.co, msg); ajouterSources(ui.co, msg); ajouterActions(ui.d, () => ui.co.innerText);
+  } else if (r.modele === "recherche") {     // 2d. recherche sur Wikipédia puis réponse appuyée sur les extraits (dans la même conversation : rien à relire)
+    const s = ajouter("Recherche sur Wikipédia : « " + r.q.slice(0, 60) + " »"); let res = [];
+    try { res = await chercherWiki(r.q, vue); s.d = res.map((x) => "• " + x.titre).join("\n") || "Aucun article trouvé"; clore(s, res.length ? "Wikipédia : " + res.length + " article" + (res.length > 1 ? "s" : "") + " trouvé" + (res.length > 1 ? "s" : "") : "Rien trouvé sur Wikipédia"); }
+    catch (e) { s.e = "echec"; s.l = "Wikipédia injoignable"; s.d = String(e && e.message || e); majEtape(s); }
+    const consigne = res.length ? "[Extraits de Wikipédia pour t'aider]\n" + res.map((x) => "« " + x.titre + " » : " + x.texte).join("\n\n") + "\n[Fin des extraits] Réponds maintenant à mon message en t'appuyant sur ces extraits, avec tes mots, en 2 à 5 phrases. Si la réponse n'y est pas, dis-le et donne ce que tu sais en précisant que tu n'en es pas sûr."
+      : "Je n'ai pas trouvé d'information sur Wikipédia. Réponds avec ce que tu sais, en précisant honnêtement si tu n'es pas sûr.";
+    const SCH_REP = JSON.stringify({ type: "object", properties: { action: { type: "string", enum: ["discuter"] }, objet: { type: "string" }, options: { type: "string" }, reponse: { type: "string" } }, required: ["action", "objet", "options", "reponse"] });
+    const suiteOK = !!brutJSON, baseR = suiteOK ? [...base, { role: "assistant", content: brutJSON }, { role: "user", content: consigne }] : [...base.slice(0, -1), { role: "user", content: contenu + "\n\n" + consigne }];
+    const T = await passe(baseR, { json: true, montrerTout: true, schema: SCH_REP, max: Math.max(M.mots, 500), temp: 0.4 });
+    let repR = T.rep || rep || "Je n'ai pas réussi à formuler une réponse. Tu peux reformuler ?";
+    msg = { role: "assistant", content: repR, texte: repR, action: "recherche", sources: res.map((x) => ({ titre: x.titre + " (Wikipédia)", lien: x.lien })) };
+    if (suiteOK && T.brut) { msg.brut = brutJSON; msg.suite = [{ role: "user", content: consigne }, { role: "assistant", content: T.brut }]; }
+    ui.co.innerHTML = miseEnForme(repR); ajouterSources(ui.co, msg); ajouterActions(ui.d, () => ui.co.innerText); bas();
+  } else if (r.modele === "dessin" || r.modele === "programme") {   // 2b. le cerveau dessine ou programme (deuxième passage, consignes dédiées)
+    const dessin = r.modele === "dessin", code = !dessin;
+    const sysT = PERSO[cle] + (code ? SYSTEME_CODE : SYSTEME_SVG);
+    const seul = () => { const b = dessin ? [{ role: "system", content: sysT }, ...EX_DESSIN, { role: "user", content: "Dessine : " + r.sujet }]
+      : [{ role: "system", content: sysT }, ...historique(false).slice(-2), { role: "user", content: contenu }]; while (b.length > 2 && b[1].role !== "user") b.splice(1, 1); return b; };
+    const EX_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">\n<rect width="400" height="400" fill="#bfe6ff"/>\n<circle cx="200" cy="200" r="90" fill="#ffcc33"/>\n<circle cx="170" cy="185" r="9" fill="#5b3a12"/>\n<circle cx="230" cy="185" r="9" fill="#5b3a12"/>\n<path d="M160 222Q200 266 240 222" stroke="#5b3a12" stroke-width="7" fill="none"/>\n</svg>';
+    const consigneT = dessin ? "Consigne pour cette réponse (texte normal, pas de JSON) :" + SYSTEME_SVG + " Exemple de format, un soleil :\n```svg\n" + EX_SVG + "\n```\nDessine maintenant : " + r.sujet + "."
+      : "Consigne pour cette réponse (texte normal, pas de JSON) :" + SYSTEME_CODE + "\nÉcris maintenant le programme demandé : " + contenu;
+    const maxT = dessin ? (vitesse[cle] && vitesse[cle] < 40 ? 700 : 1000) : M.motsCode, estim = (a) => Math.round(a.reduce((x, m) => x + m.content.length, 0) / 3);
+    let baseT = null, suiteOK = false;
+    if (brutJSON) { const b2 = [...base, { role: "assistant", content: brutJSON }, { role: "user", content: consigneT }]; if (estim(b2) + (dessin ? 800 : 1800) < 3900) { baseT = b2; suiteOK = true; } }   // la suite de la même conversation : rien à relire ensuite
+    if (!suiteOK) baseT = seul();
+    let reserve = Math.max(600, 3950 - estim(baseT));
+    let T = await passe(baseT, { max: Math.min(reserve, maxT), temp: code ? 0.3 : 0.6, freq: 0, code });
+    if (!arret && suiteOK && !bloc(T.rep)) { suiteOK = false; baseT = seul(); reserve = Math.max(600, 3950 - estim(baseT)); T = await passe(baseT, { max: Math.min(reserve, maxT), temp: code ? 0.3 : 0.6, freq: 0, code }); }
+    const suite = suiteOK && T.brut ? [{ role: "user", content: consigneT }, { role: "assistant", content: T.brut }] : null;
+    let repT = T.rep;
+    if (!arret && code) { const b = bloc(repT); if (b && !b.ferme && b.type === "html") { const s = ajouter("Programme trop long : coupé avant la fin"); s.e = "echec"; s.d = "Le cerveau a atteint sa limite de longueur. Demande une version plus simple, ou passe à Friday 2.0."; majEtape(s); } }
+    if (!arret && dessin) { const b = bloc(repT); if (b && b.type === "svg") { const d = new DOMParser().parseFromString(b.code, "image/svg+xml");
+      if (d.querySelector("parsererror")) { const ok = reparerSVG(b.code); if (ok) { repT = repT.replace(b.code, ok).replace(/```svg\n?([\s\S]*?)$/, (m) => /```\s*$/.test(m.slice(6)) ? m : m + "\n```"); clore(ajouter("Dessin incomplet : je le termine"), "Dessin terminé automatiquement"); } } } }
+    if (!arret) {
+      const c = await controler(repT, ajouter);
+      if (c && !arret && c.type === "svg") { repT = "Je n'ai pas réussi ce dessin, désolé. Essaie de le décrire plus simplement, ou demande un sujet de ma bibliothèque (chat, chien, licorne, dragon, dinosaure, papillon, maison…)."; }
+      else if (c && !arret) {
+        const sc = ajouter("Correction automatique"), nom = c.type === "svg" ? "dessin" : "programme";
+        const corr = "Le " + nom + " ne fonctionne pas : " + c.erreur + ". Corrige-le et renvoie-le en entier dans un seul bloc de code (texte normal, pas de JSON).";
+        const enSuite = suite && estim(baseT) + estim([{ content: T.brut }]) + 1800 < 3900;
+        if (suite && !enSuite) suite.length = 0;
+        T = await passe(enSuite ? [...baseT, { role: "assistant", content: suite[1].content }, { role: "user", content: corr }] : [baseT[0], baseT[baseT.length - 1], { role: "assistant", content: repT }, { role: "user", content: corr }], { max: Math.min(reserve, dessin ? 1000 : M.motsCode), temp: 0.2, freq: 0, code });
+        repT = T.rep; clore(sc, "Correction terminée"); if (suite && suite.length) { if (T.brut) suite.push({ role: "user", content: corr }, { role: "assistant", content: T.brut }); else suite.length = 0; } if (!arret) await controler(repT, ajouter);
+      }
+    }
+    if (dessin && bloc(repT)?.type === "svg") dernierDessin = { id: null, sujet: r.objet || r.sujet };
+    repT = repT.trim() || "Je n'ai pas réussi cette fois. Tu peux reformuler ?";
+    msg = { role: "assistant", content: repT, texte: repT, action: it.action };
+    if (suite && suite.length && !arret) { msg.brut = brutJSON; msg.suite = suite; }
+    ui.co.innerHTML = miseEnForme(repT); ajouterActions(ui.d, () => ui.co.innerText); bas();
+  } else {                                   // 2c. simple discussion : la réponse est déjà écrite
+    rep = rep || "Je n'ai pas réussi à formuler une réponse. Tu peux reformuler ?";
+    msg = { role: "assistant", content: rep, texte: rep, action: "discuter" };
+    if (brutJSON && it.action === "discuter") msg.brut = brutJSON;       // mot pour mot : le cerveau reconnaîtra la suite sans tout relire
+    ui.co.innerHTML = miseEnForme(rep); ajouterActions(ui.d, () => ui.co.innerText); bas();
+  }
+  msg.etapes = sauverEtapes(); courante.msgs.push(msg);
+  courante.maj = Date.now(); sauver(); dessinerListe(); occupe = false; majBouton();
+  if (r.modele === "programme" && cle === "clawd" && !ordi && !sessionStorage.getItem("astuce_friday")) { try { sessionStorage.setItem("astuce_friday", "1"); } catch (e) {} info("Astuce : pour le code, Friday 2.0 et Stark-6.9 sont bien plus forts. Choisis-les avec le bouton en bas à gauche de la zone d'écriture."); }
+}
+function majBouton() { bouton.classList.toggle("arret", occupe); bouton.disabled = chargement && !occupe; bouton.setAttribute("aria-label", occupe ? "Arrêter" : "Envoyer"); }
+function soumettre(forceTexte) {
+  if (ecoute && recVoix) { try { recVoix.stop(); } catch (e) {} }
+  if (occupe) { arret = true; try { moteur && moteur.interruptGenerate(); } catch (e) {} return; }
+  const t = forceTexte ?? zone.value, f = forceTexte ? [] : pj;
+  if (!t.trim() && !f.length) return;
+  if (!moteur || chargement) {
+    if (!navigator.gpu || (!moteur && !chargement)) { const u = bulleIA({ texte: "Mon cerveau ne peut pas fonctionner sur cet appareil (WebGPU manquant), mais mes jeux marchent :", liste: true }); bas(); return; }
+    info(moteur ? "Je change de cerveau, une seconde…" : "Je me réveille encore, une seconde et je suis à toi…"); return; }
+  zone.value = ""; zone.style.height = ""; pj = []; dessinerPuces(); envoyer(t, f);
+}
+const lancer = (t) => soumettre(t);
+
+/* ================= Dictée vocale : le navigateur transcrit la voix en texte ================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition; let recVoix = null, ecoute = false;
+$("micro").addEventListener("click", () => {
+  if (!SR) { info("La dictée vocale n'est pas disponible dans ce navigateur. Sur iPad, utilisez Safari ; sur PC, Chrome ou Edge."); return; }
+  if (ecoute) { try { recVoix.stop(); } catch (e) {} return; }
+  const base = zone.value ? zone.value.replace(/\s*$/, " ") : ""; recVoix = new SR(); recVoix.lang = "fr-FR"; recVoix.continuous = true; recVoix.interimResults = true;
+  recVoix.onresult = (e) => { let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; zone.value = base + t.trimStart(); zone.dispatchEvent(new Event("input")); };
+  recVoix.onend = () => { ecoute = false; $("micro").classList.remove("actif"); zone.focus(); };
+  recVoix.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") info("Je n'ai pas l'autorisation d'utiliser le micro. Autorisez-le dans les réglages du navigateur pour ce site, puis réessayez."); else if (e.error === "no-speech") {} else if (e.error !== "aborted") info("La dictée a rencontré un problème (" + e.error + "). Vérifiez la connexion, car la transcription passe par le service vocal du navigateur."); };
+  try { recVoix.start(); ecoute = true; $("micro").classList.add("actif"); } catch (e) { info("Impossible de démarrer le micro pour l'instant."); }
+});
+
+/* ================= Commandes ================= */
+$("f").addEventListener("submit", (e) => { e.preventDefault(); soumettre(); });
+zone.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); soumettre(); } });
+zone.addEventListener("beforeinput", (e) => { if (e.inputType === "insertLineBreak") { e.preventDefault(); soumettre(); } });
+zone.addEventListener("input", () => { zone.style.height = "auto"; zone.style.height = Math.min(170, zone.scrollHeight) + "px"; });
+$("nouveau").addEventListener("click", () => { if (occupe) return; if (!courante || courante.msgs.length) nouvelleConv(); afficherTout(); dessinerListe(); if (innerWidth <= 820) document.body.classList.add("ferme"); zone.focus(); });
+function majInternet() { $("internet").textContent = "Internet : " + (internet ? "activé (Wikipédia, météo)" : "coupé"); }
+$("internet").addEventListener("click", () => { if (occupe) return; internet = !internet; try { localStorage.setItem("jarvis_internet", internet ? "1" : "0"); } catch (e) {} majInternet();
+  info(internet ? "Internet activé : je peux vérifier sur Wikipédia et donner la météo. Seuls les mots-clés d'une recherche ou le nom d'une ville quittent l'appareil, jamais tes conversations." : "Internet coupé : plus rien ne sort de l'appareil (sauf le tout premier téléchargement de mon cerveau)."); });
+majInternet();
+$("toutsupp").addEventListener("click", () => { if (occupe || !convs.length) return; if (!confirm("Supprimer toutes les discussions ?")) return; convs = []; courante = null; sauver(); afficherTout(); dessinerListe(); });
+function basculer() { document.body.classList.toggle("ferme"); try { localStorage.setItem("jarvis_lateral", document.body.classList.contains("ferme") ? "0" : "1"); } catch (e) {} }
+$("menu").addEventListener("click", basculer); $("voile").addEventListener("click", basculer);
+(function () { let v = null; try { v = localStorage.getItem("jarvis_lateral"); } catch (e) {} if (v === "0" || (v === null && innerWidth <= 820)) document.body.classList.add("ferme"); })();
+fil.addEventListener("click", (e) => {
+  const bt = e.target.closest(".apercu");
+  if (bt) { $("titre-ecran").textContent = "Programme de Jarvis"; ouvrirEcran(bt.parentElement.querySelector("pre").textContent); return; }
+  const en = e.target.closest(".enreg");
+  if (en) { const a = document.createElement("a"); a.href = en.parentElement.querySelector("img").src; a.download = "dessin-jarvis.svg"; document.body.appendChild(a); a.click(); a.remove(); }
+});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+majPastille(); afficherTout(); dessinerListe(); demarrer();
+</script>
+</body>
+</html>
