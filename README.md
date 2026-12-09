@@ -16,6 +16,11 @@ l'action voulue (discuter, jeu, dessin, programme, heure, minuteur, calcul, conv
 Le logiciel exécute ensuite l'action de façon exacte (vraie heure, vrai minuteur, calculs en code, mot de passe aléatoire
 de l'appareil, jeux prêts avec style fluo / sombre / pastel / couleurs, dessins de la bibliothèque ou dessinés par le cerveau).
 
+## Internet (facultatif, bouton dans le menu)
+- Wikipédia : le cerveau décide de vérifier une question de culture ; seuls les mots-clés partent, la réponse cite ses sources.
+- Météo : Open-Meteo (gratuit, sans compte) ; seul le nom de la ville part.
+- Requêtes anonymes : sans cookies ni adresse de page. Le bouton « Internet : coupé » arrête tout.
+
 ## Sécurité
 - Les programmes générés tournent dans un cadre isolé (`sandbox`) avec une règle qui interdit toute connexion réseau.
 - Aucun traceur, aucune requête vers un autre site que ceux qui fournissent les cerveaux.

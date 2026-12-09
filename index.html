@@ -40,6 +40,8 @@
   .conv .x:hover, .conv .x:active { background: #ecd9c4; color: var(--accent2); }
   #vide { color: var(--doux); font-size: 14px; padding: 8px 12px; }
   #toutsupp { background: none; border: 0; color: var(--doux); font-size: 13.5px; padding: 10px; text-align: left; border-radius: 10px; }
+  #internet { background: none; border: 0; color: var(--doux); font-size: 13.5px; padding: 10px; text-align: left; border-radius: 10px; }
+  #internet:hover { background: rgba(224,122,63,.07); }
   #toutsupp:hover { background: rgba(224,122,63,.07); color: var(--accent2); }
   #voile { display: none; }
   @media (max-width: 820px) {
@@ -95,6 +97,7 @@
 
   .carte-jeu { display: flex; align-items: center; gap: 12px; background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; padding: 12px 14px; margin-top: 10px; max-width: 420px; box-shadow: 0 2px 12px rgba(120,80,40,.06); font-family: var(--sans); }
   .carte-jeu b { flex: 1; font-weight: 600; font-size: 16px; }
+  .sources { margin-top: 10px; font-size: 13.5px; color: var(--doux); font-family: var(--sans); } .sources a { color: var(--accent2); }
   .carte-jeu .code-jeu { background: transparent; color: var(--doux, #7b7368); box-shadow: none; border: 1px solid var(--bord); font-weight: 500; }
   .carte-jeu button, .code .apercu { background: var(--accent); color: #fff; border: 0; border-radius: 12px; padding: 8px 16px; font: 600 14.5px var(--sans); box-shadow: 0 4px 12px rgba(201,98,42,.28); }
   .code { margin: 10px 0; }
@@ -181,6 +184,7 @@
   <button id="nouveau" type="button" class="presse">+ Nouvelle discussion</button>
   <div class="etiq">Récents</div>
   <div id="liste"></div>
+  <button id="internet" type="button" class="presse"></button>
   <button id="toutsupp" type="button" class="presse">Tout supprimer</button>
 </aside>
 <div id="principal">
@@ -305,7 +309,7 @@ function ajouterJeux(b, m) {
 function bulleIA(m) {
   const d = document.createElement("div"); d.className = "msg ia"; const b = document.createElement("div"); b.className = "b";
   const et = document.createElement("div"); et.className = "etapes"; const co = document.createElement("div"); co.className = "corps"; b.append(et, co); d.appendChild(b); fil.appendChild(d);
-  if (m) { (m.etapes || []).forEach((s) => et.appendChild(creerEtape({ ...s }))); const t = (m.texte ?? m.content ?? "").replace(/\[\[jeu:[a-z0-9]+\]\]/g, "").trim(); if (t) co.innerHTML = miseEnForme(t); ajouterJeux(co, m); if (t || m.jeu || m.liste) ajouterActions(d, () => co.innerText); }
+  if (m) { (m.etapes || []).forEach((s) => et.appendChild(creerEtape({ ...s }))); const t = (m.texte ?? m.content ?? "").replace(/\[\[jeu:[a-z0-9]+\]\]/g, "").trim(); if (t) co.innerHTML = miseEnForme(t); ajouterJeux(co, m); ajouterSources(co, m); if (t || m.jeu || m.liste) ajouterActions(d, () => co.innerText); }
   return { d, b, et, co };
 }
 function bulle(qui, texte, fichiers, m) {
@@ -430,6 +434,7 @@ function chiffres(n) {                       // « trente cinq minutes » → «
     return (/^(un|une)$/.test(m.trim()) ? m.trim() : t) + " "; }).trim();
 }
 function calcul(n) {
+  n = n.replace(/(\d)\s*(mm|cm|km|m|kg|g|l|ml|cl|mo|go|ko|euros?|eur|€|%(?=\s*$))(?![a-z])/g, "$1");
   n = n.replace(/ fois /g, " * ").replace(/ multiplie par /g, " * ").replace(/ divise par /g, " / ").replace(/ plus /g, " + ").replace(/ moins /g, " - ");
   let e = n.replace(/combien (font|fait|est|vaut)|calcule|resultat de|egal|=/g, " ").replace(/\?/g, "").replace(/[x×]/g, "*").replace(/÷/g, "/").replace(/(\d),(\d)/g, "$1.$2").replace(/\s+/g, "");
   if (!/^[\d+\-*/().%]+$/.test(e) || !/\d/.test(e) || !/[+\-*/%]/.test(e) || e.length > 60) return null;
@@ -489,13 +494,14 @@ const DESSINS = {
 const COULEURS = { rouge: "#e5483c", bleu: "#3b82d6", vert: "#3fa564", jaune: "#f4c430", rose: "#f48fb1", violet: "#8e5bd6", orange: "#f08a2e", noir: "#2f2f33", blanc: "#f4f4f4", gris: "#9aa0a6", marron: "#8d5a35" };
 /* ================= Comprendre ET répondre en un seul passage : le cerveau lit toute la phrase (fautes comprises),
    choisit l'action, puis le logiciel l'exécute précisément ================= */
-const ACTIONS = ["discuter", "jeu", "dessin", "programme", "heure", "date", "blague", "pile_ou_face", "lancer_de", "minuteur", "calcul", "conversion", "mot_de_passe"];
-const FORMAT = `
+const ACTIONS = ["discuter", "jeu", "dessin", "programme", "heure", "date", "blague", "pile_ou_face", "lancer_de", "minuteur", "calcul", "conversion", "mot_de_passe", "recherche", "meteo"];
+let internet = true; try { internet = localStorage.getItem("jarvis_internet") !== "0"; } catch (e) {}
+const FORMAT_T = () => `
 Tu réponds TOUJOURS en JSON avec 4 champs :
-- action : ce que l'utilisateur veut que Jarvis FASSE maintenant. "discuter" par défaut (conversation, question, conseil, récit). "jeu" = jouer à un jeu prêt : puissance4, morpion, snake (le serpent), memory (retrouver les paires de cartes), devine (le nombre mystère), pfc (pierre-feuille-ciseaux), pendu, 2048 (fusionner les chiffres). Une revanche ou « on rejoue » relance le même jeu. "dessin" = une image, un dessin ou un logo. "programme" = écrire ou modifier du code, une page web, une appli. "heure", "date", "blague", "pile_ou_face" (une pièce), "lancer_de" (un dé à faces), "mot_de_passe", "minuteur", "calcul", "conversion". Parler de quelque chose n'est pas le demander.
-- objet : le jeu, le sujet du dessin, le programme, l'opération en chiffres ("12*7"), la conversion ("5 km en miles"), sinon "".
+- action : ce que l'utilisateur veut que Jarvis FASSE maintenant. "discuter" par défaut (conversation, question, conseil, récit). "jeu" = jouer à un jeu prêt : puissance4, morpion, snake (le serpent), memory (retrouver les paires de cartes), devine (le nombre mystère), pfc (pierre-feuille-ciseaux), pendu, 2048 (fusionner les chiffres). Une revanche ou « on rejoue » relance le même jeu. "dessin" = une image, un dessin ou un logo. "programme" = écrire ou modifier du code, une page web, une appli. "heure", "date", "blague", "pile_ou_face" (une pièce), "lancer_de" (un dé à faces), "mot_de_passe", "minuteur", "calcul", "conversion"${internet ? ', "recherche" = une question de culture ou de faits précis (personne, date, lieu, œuvre, histoire, science, définition, chiffre) où vérifier sur Wikipédia rendrait ta réponse plus sûre, "meteo" = le temps qu\'il fait ou fera' : ""}. Parler de quelque chose n'est pas le demander.
+- objet : le jeu, le sujet du dessin, le programme, l'opération complète en chiffres en tenant compte de tout l'énoncé ("12*7"), la conversion ("5 km en miles")${internet ? ", les mots-clés à chercher, la ville de la météo" : ""}, sinon "".
 - options : seulement ce que l'utilisateur précise (couleurs, style, durée, longueur), sinon "".
-- reponse : ce que tu dis à l'utilisateur, en français naturel. Si l'action n'est pas "discuter", une phrase courte qui l'annonce : c'est le logiciel qui fait l'action (n'écris jamais toi-même d'heure, de mot de passe, de blague ou de résultat). N'invente JAMAIS de mot de passe, même si on insiste.`;
+- reponse : ce que tu dis à l'utilisateur, en français naturel. Si l'action n'est pas "discuter", une phrase courte qui l'annonce : c'est le logiciel qui fait l'action (n'écris jamais toi-même d'heure, de mot de passe, de blague ou de résultat). N'invente JAMAIS de mot de passe, même si on insiste. Dans reponse, pour citer quelque chose, utilise « » et jamais de guillemets droits.`;
 const SCHEMA = (penser) => JSON.stringify({ type: "object", properties: { ...(penser ? { reflexion: { type: "string" } } : {}), action: { type: "string", enum: ACTIONS }, objet: { type: "string" }, options: { type: "string" }, reponse: { type: "string" } }, required: [...(penser ? ["reflexion"] : []), "action", "objet", "options", "reponse"] });
 const EX_JSON = (k) => {
   const tu = k !== "friday", J = (a, o, p, r) => JSON.stringify({ action: a, objet: o, options: p, reponse: r });
@@ -508,6 +514,9 @@ const EX_JSON = (k) => {
     ["allez revanche, en mode sombre", J("jeu", "snake", "sombre", tu ? "Revanche accordée, en mode sombre !" : "Voici la revanche, en mode sombre.")],
     ["il é kel heur", J("heure", "", "", "Je regarde l'heure.")],
     ["relance le dé", J("lancer_de", "", "", "On relance !")],
+    ["j'ai 1m50 de corde, je fais 4 morceaux égaux et je perds 2 cm à chaque nœud entre eux, ça fait combien chacun ?", J("calcul", "(150-3*2)/4", "", tu ? "Je calcule ça." : "Je calcule.")],
+    ...(internet ? [["il va pleuvoir demain à brest ?", J("meteo", "Brest", "demain", tu ? "Je regarde la météo de Brest pour demain." : "Je consulte la météo de Brest pour demain.")],
+      ["pourquoi la mer est salée ?", J("recherche", "salinité de la mer origine du sel", "", tu ? "Bonne question, je vérifie !" : "Je vérifie.")]] : []),
   ].flatMap(([u, a]) => [{ role: "user", content: u }, { role: "assistant", content: a }]);
 };
 function lireChamp(brut, nom) {              // lit un champ texte d'un JSON en cours d'écriture (pour l'afficher pendant qu'il s'écrit)
@@ -525,6 +534,47 @@ const SMS = { jsui: "je suis", jsuis: "je suis", chui: "je suis", jui: "je suis"
 function enClair(t) {                        // renvoie une version en français standard si le message est écrit en SMS
   let n = 0; const sortie = t.replace(/[\p{L}']+/gu, (w) => { const l = w.toLowerCase(); const r = SMS[l]; if (r && r.toLowerCase() !== l) { n++; return r; } return w; });
   return n >= 2 ? sortie : null;
+}
+/* ================= Internet (facultatif) : Wikipédia et météo. Seuls les mots-clés ou la ville quittent l'appareil ================= */
+async function obtenir(url) {               // requête anonyme : pas de cookies, pas d'adresse de page envoyée, 9 s maximum
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 9000);
+  try { const r = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", signal: c.signal }); if (!r.ok) throw new Error("réponse " + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+async function chercherWiki(q, question) {  // renvoie les passages les plus utiles des 2 meilleurs articles
+  const W = "https://fr.wikipedia.org/w/api.php?format=json&origin=*&";
+  const s = await obtenir(W + "action=query&list=search&srlimit=3&srsearch=" + encodeURIComponent(q.slice(0, 120)));
+  const hits = (s.query && s.query.search || []).slice(0, 2); if (!hits.length) return [];
+  const e = await obtenir(W + "action=query&prop=extracts&explaintext=1&pageids=" + hits.map((h) => h.pageid).join("|"));
+  const mots = new Set(norm(q + " " + question).split(" ").filter((w) => w.length > 3));
+  return hits.map((h, k) => {
+    const txt = ((e.query && e.query.pages && e.query.pages[h.pageid]) || {}).extract || ""; if (!txt) return null;
+    const pars = txt.split(/\n+/).map((p) => p.trim()).filter((p) => p.length > 60 && !/^=+/.test(p));
+    const score = (p) => { const n = norm(p).split(" "); let x = 0; for (const w of n) if (mots.has(w)) x++; return x / Math.sqrt(n.length + 5); };
+    const intro = pars[0] || ""; const meilleurs = pars.slice(1).map((p) => [score(p), p]).sort((a, b) => b[0] - a[0]).slice(0, 2).filter((x) => x[0] > 0).map((x) => x[1]);
+    const morceau = [intro, ...meilleurs].join("\n").slice(0, k === 0 ? 1500 : 700);
+    return { titre: h.title, texte: morceau, lien: "https://fr.wikipedia.org/wiki/" + encodeURIComponent(h.title.replace(/ /g, "_")) };
+  }).filter(Boolean);
+}
+const TEMPS = { 0: "ciel dégagé", 1: "ciel plutôt dégagé", 2: "quelques nuages", 3: "ciel couvert", 45: "brouillard", 48: "brouillard givrant", 51: "bruine légère", 53: "bruine", 55: "forte bruine", 56: "bruine verglaçante", 57: "bruine verglaçante",
+  61: "pluie faible", 63: "pluie", 65: "forte pluie", 66: "pluie verglaçante", 67: "forte pluie verglaçante", 71: "neige faible", 73: "neige", 75: "forte neige", 77: "grésil", 80: "averses", 81: "averses", 82: "fortes averses", 85: "averses de neige", 86: "fortes averses de neige", 95: "orages", 96: "orages avec grêle", 99: "orages avec grêle" };
+async function meteo(ville, quand) {
+  let v = (ville || "").replace(/^(a|à|au|en|sur|pour|dans)\s+/i, "").trim(); if (!v) { try { v = localStorage.getItem("jarvis_ville") || ""; } catch (e) {} }
+  if (!v) return { texte: tu() ? "Pour quelle ville veux-tu la météo ? Dis-moi par exemple « météo à Brest »." : "Pour quelle ville souhaitez-vous la météo ? Dites-moi par exemple « météo à Brest »." };
+  const g = await obtenir("https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name=" + encodeURIComponent(v.slice(0, 60)));
+  const lieu = g.results && g.results[0]; if (!lieu) return { texte: "Je ne trouve pas la ville « " + v + " ». Tu peux vérifier l'orthographe ?" };
+  try { localStorage.setItem("jarvis_ville", lieu.name); } catch (e) {}
+  const f = await obtenir("https://api.open-meteo.com/v1/forecast?timezone=auto&forecast_days=4&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&current=temperature_2m,weather_code&latitude=" + lieu.latitude + "&longitude=" + lieu.longitude);
+  const n = norm(quand || ""), d = f.daily, i = /apres demain/.test(n) ? 2 : /demain/.test(n) ? 1 : 0;
+  const jour = i === 0 ? "Aujourd'hui" : i === 1 ? "Demain" : "Après-demain", R = (x) => Math.round(x);
+  let t = jour + " à " + lieu.name + " : " + (TEMPS[d.weather_code[i]] || "temps variable") + ", entre " + R(d.temperature_2m_min[i]) + " et " + R(d.temperature_2m_max[i]) + " °C, " + d.precipitation_probability_max[i] + " % de risque de pluie, vent jusqu'à " + R(d.wind_speed_10m_max[i]) + " km/h.";
+  if (i === 0 && f.current) t += " En ce moment : " + R(f.current.temperature_2m) + " °C, " + (TEMPS[f.current.weather_code] || "") + ".";
+  return { texte: t, sources: [{ titre: "Open-Meteo", lien: "https://open-meteo.com/" }] };
+}
+function ajouterSources(co, m) {
+  if (!m.sources || !m.sources.length) return; const p = document.createElement("div"); p.className = "sources"; p.append("Sources : ");
+  m.sources.forEach((s, k) => { if (k) p.append(" · "); const a = document.createElement("a"); a.href = /^https:\/\//.test(s.lien) ? s.lien : "#"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = s.titre; p.appendChild(a); });
+  co.appendChild(p);
 }
 /* --- ce que dit Jarvis quand il agit, selon sa personnalité --- */
 const VOIX = {
@@ -602,7 +652,7 @@ function agir(it, texte) {                    // l'action choisie est exécutée
   }
 }
 const LIBELLES = { jeu: "lancer un jeu", dessin: "faire un dessin", programme: "écrire un programme", heure: "donner l'heure", date: "donner la date", blague: "raconter une blague",
-  pile_ou_face: "jouer à pile ou face", lancer_de: "lancer un dé", minuteur: "lancer un minuteur", calcul: "faire un calcul", conversion: "faire une conversion", mot_de_passe: "créer un mot de passe" };
+  pile_ou_face: "jouer à pile ou face", lancer_de: "lancer un dé", minuteur: "lancer un minuteur", calcul: "faire un calcul", conversion: "faire une conversion", mot_de_passe: "créer un mot de passe", recherche: "vérifier sur Wikipédia", meteo: "donner la météo" };
 
 /* ================= Les cerveaux : Mini Clawd (discuter), Friday 2.0 (réfléchir, coder), Stark-6.9 (le génie) ================= */
 const PERSO = {
@@ -614,7 +664,7 @@ const PERSO = {
   stark: "Tu es Stark-6.9, la version la plus brillante de Jarvis : un génie à la Tony Stark, drôle, sarcastique avec tendresse, avec un ego assumé mais jamais méchant (une petite vanterie, puis tu aides vraiment, très bien). " +
     "Tu tutoies l'utilisateur (sauf s'il te vouvoie). Tu penses aux détails que les autres oublient (cas limites, pièges) et tu les signales. Tu réponds en français, clairement et sans remplissage.",
 };
-const FAITS = () => " Faits sûrs à ton sujet : tu fais partie de Jarvis, créé par Sans (c'est un prénom : ton créateur et propriétaire s'appelle Sans) avec l'aide de Claude, une IA d'Anthropic. Tu fonctionnes entièrement dans le navigateur de l'appareil : rien de ce que l'utilisateur écrit ne sort de l'appareil. Ton cerveau est le modèle " + MODELES[cle].cerveau + ", qui tourne grâce à WebLLM. Si on te demande qui t'a créé ou fabriqué, réponds toujours : Sans, avec l'aide de Claude. Tu as de bonnes connaissances générales : utilise-les pour répondre (jardinage, cuisine, sciences, histoire…). Tu n'as pas internet : seulement pour la météo, l'actualité ou les prix du jour, dis que tu ne peux pas les consulter. " +
+const FAITS = () => " Faits sûrs à ton sujet : tu fais partie de Jarvis, créé par Sans (c'est un prénom : ton créateur et propriétaire s'appelle Sans) avec l'aide de Claude, une IA d'Anthropic. Tu fonctionnes entièrement dans le navigateur de l'appareil : rien de ce que l'utilisateur écrit ne sort de l'appareil. Ton cerveau est le modèle " + MODELES[cle].cerveau + ", qui tourne grâce à WebLLM. Si on te demande qui t'a créé ou fabriqué, réponds toujours : Sans, avec l'aide de Claude. Tu as de bonnes connaissances générales : utilise-les pour répondre (jardinage, cuisine, sciences, histoire…). " + (internet ? "Le logiciel a accès à Wikipédia (action recherche) et aux vraies prévisions météo (action meteo) : choisis ces actions au lieu de dire que tu ne sais pas. Seule l'actualité du jour t'est inaccessible. " : "Tu n'as pas internet : pour la météo, l'actualité ou les prix du jour, dis que tu ne peux pas les consulter. ") +
   "Le logiciel s'occupe tout seul des actions quand l'utilisateur les demande : jeux (Puissance 4, Morpion, Snake, Memory, 2048, Pendu, Pierre-feuille-ciseaux, Devine le nombre, en version fluo, sombre, pastel ou aux couleurs choisies), dessins, programmes HTML, heure, minuteur, calculs, conversions. " +
   "Tu réponds exactement à ce qui est demandé (si on demande trois éléments, tu en donnes trois). Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits : si tu n'es pas sûr, dis-le simplement.";
 const SYSTEME_CODE = " On te demande un programme : ne refuse jamais pour cause de complexité ; écris une version simple mais COMPLÈTE qui fait EXACTEMENT ce qui est demandé. " +
@@ -637,7 +687,7 @@ const EXEMPLES = {
 };
 const EX_DESSIN = [{ role: "user", content: "Dessine une maison" }, { role: "assistant", content: "Voici une maison.\n```svg\n" + DESSINS.maison.svg.replace(/COUL/g, "#f2c48d") + "\n```" }];
 const MODELES = {
-  clawd:  { nom: "Mini Clawd", desc: "Pour discuter : amical, rapide, plein de personnalité", cerveau: "Qwen 3.5 (2 milliards de paramètres)", id: "Qwen3.5-2B-q4f16_1-MLC", id32: "Qwen3.5-2B-q4f32_1-MLC", dl: "environ 1,3 Go", ordi: { cerveau: "Qwen 3.5 (4 milliards de paramètres)", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", mots: 450 }, ctx: 6000, temp: 0.7, mots: 380, motsCode: 2600 },
+  clawd:  { nom: "Mini Clawd", desc: "Pour discuter : amical, rapide, plein de personnalité", cerveau: "Qwen 3.5 (2 milliards de paramètres)", id: "Qwen3.5-2B-q4f16_1-MLC", id32: "Qwen3.5-2B-q4f32_1-MLC", dl: "environ 1,3 Go", ordi: { cerveau: "Qwen 3.5 (4 milliards de paramètres)", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", mots: 450 }, ctx: 6000, temp: 0.6, mots: 380, motsCode: 2600 },
   friday: { nom: "Friday 2.0", desc: "Plus intelligent : réflexion et code, ton professionnel", cerveau: "Qwen 3.5 (4 milliards de paramètres)", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", ctx: 6000, temp: 0.3, mots: 700, motsCode: 3000, lourd: true },
   stark:  { nom: "Stark-6.9", desc: "Le plus brillant : réfléchit avant de répondre, drôle, avec un ego", cerveau: "Qwen 3.5 (4 milliards de paramètres), en mode réflexion", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", ctx: 5000, temp: 0.6, topp: 0.95, mots: 900, motsCode: 3000, pense: true, lourd: true, tresLourd: true },
 };
@@ -654,11 +704,12 @@ addEventListener("pagehide", () => { marquer(null); try { moteur && moteur.unloa
 let choix = "clawd"; try { choix = localStorage.getItem("jarvis_cerveau") || "clawd"; } catch (e) {}
 if (!MODELES[choix]) choix = "clawd";
 let idChat = null, prechauffe = null; const vitesse = {};
-const prefixe = () => [{ role: "system", content: PERSO[cle] + FAITS() + FORMAT }, ...EX_JSON(cle), ...(prechauffe && prechauffe.cle === cle ? prechauffe.msgs : [])];
+const systeme = () => PERSO[cle] + FAITS() + FORMAT_T();
+const prefixe = () => [{ role: "system", content: systeme() }, ...EX_JSON(cle), ...(prechauffe && prechauffe.cle === cle && prechauffe.sys === systeme() ? prechauffe.msgs : [])];
 async function rechauffer() {          // le cerveau lit ses consignes dès le réveil : le premier message n'attend plus
   prechauffe = null; const u = { role: "user", content: cle === "friday" ? "Bonjour." : "coucou" };
   try { const r = await moteur.chat.completions.create({ model: idChat, messages: [...prefixe(), u], max_tokens: 60, temperature: 0, stream: false, extra_body: { enable_thinking: false }, response_format: { type: "json_object", schema: SCHEMA(false) } });
-    const a = r.choices[0].message.content || ""; if (a && r.choices[0].finish_reason === "stop") prechauffe = { cle, msgs: [u, { role: "assistant", content: a }] }; } catch (e) {}
+    const a = r.choices[0].message.content || ""; if (a && r.choices[0].finish_reason === "stop") prechauffe = { cle, sys: systeme(), msgs: [u, { role: "assistant", content: a }] }; } catch (e) {}
 }
 let moteur = null, cle = null, occupe = false, f16 = true, gros = false, chargement = false, wl = null, arret = false;
 const resoudre = () => (echecs.includes(choix) ? "clawd" : choix);
@@ -707,7 +758,7 @@ async function demarrer() {
   if (!navigator.gpu) { info("Ce navigateur n'a pas WebGPU, dont j'ai besoin pour réfléchir (mes jeux et mes réflexes marchent quand même). Sur iPad : mettez iPadOS à jour, puis Réglages → Apps → Safari → Avancé → Fonctionnalités expérimentales → WebGPU."); return; }
   chargement = true; majBouton();
   try {
-    const ad = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }); f16 = !!(ad && ad.features.has("shader-f16"));
+    const ad = await Promise.race([navigator.gpu.requestAdapter({ powerPreference: "high-performance" }), new Promise((_, non) => setTimeout(() => non(new Error("la carte graphique ne répond pas — fermez complètement le navigateur puis rouvrez-le (ou redémarrez l'appareil)")), 15000))]); f16 = !!(ad && ad.features.has("shader-f16"));
     gros = apple ? !!((ad && ad.limits && ad.limits.maxBufferSize >= 2 ** 30) || navigator.hardwareConcurrency >= 8) : ordi;
     if (MODELES[resoudre()].lourd && !gros) { choix = "clawd"; try { localStorage.setItem("jarvis_cerveau", "clawd"); } catch (e) {} majPastille(); }
     progression(0, "Je me réveille…"); await chargerModele(resoudre()); zone.focus();
@@ -866,13 +917,14 @@ async function controler(rep, ajouter) {   // vérifie ce que le cerveau vient d
 function historique(json, place = 0) {             // les derniers échanges, tels que le cerveau les a écrits : il n'a pas à tout relire à chaque message
   const msgs = courante.msgs.slice(0, -1), lim = Math.max(1500, MODELES[cle || "clawd"].ctx - place);
   let debut = courante.debut || 0; if (debut > msgs.length) debut = 0;
-  const taille = (i) => msgs.slice(i).reduce((s, m) => s + (m.brut || m.content || "").length, 0);
+  const taille = (i) => msgs.slice(i).reduce((s, m) => s + (m.brut || m.content || "").length + (m.suite || []).reduce((t, x) => t + x.content.length, 0), 0);
   if (taille(debut) > lim) { let i = debut; while (i < msgs.length - 1 && taille(i) > lim * 0.55) i++; while (i < msgs.length && msgs[i].role !== "user") i++; debut = i; courante.debut = debut; }
   const sansCode = (c) => c.replace(/```[\s\S]*?(```|$)/g, (x) => (/svg/i.test(x.slice(0, 8)) ? "[dessin affiché]" : "[programme affiché]")).replace(/<svg[\s\S]*?<\/svg>/g, "[dessin affiché]");
-  const out = msgs.slice(debut).map((m) => {
-    if (m.role !== "assistant") return { role: m.role, content: m.content || "" };
-    if (json) return { role: "assistant", content: m.brut || JSON.stringify({ action: m.action || "discuter", objet: "", options: "", reponse: sansCode(m.texte || m.content || "").slice(0, 700) }) };
-    return { role: "assistant", content: sansCode(m.texte || m.content || "") };
+  const out = msgs.slice(debut).flatMap((m) => {
+    if (m.role !== "assistant") return [{ role: m.role, content: m.content || "" }];
+    if (json && m.brut) return [{ role: "assistant", content: m.brut }, ...(m.suite || [])];      // mot pour mot, suites comprises : le cerveau n'a rien à relire
+    if (json) return [{ role: "assistant", content: JSON.stringify({ action: m.action || "discuter", objet: "", options: "", reponse: sansCode(m.texte || m.content || "").slice(0, 700) }) }];
+    return [{ role: "assistant", content: sansCode(m.texte || m.content || "") }];
   }).filter((m) => m.content);
   while (out.length && out[0].role !== "user") out.shift();
   const fusion = []; for (const m of out) { if (fusion.length && fusion[fusion.length - 1].role === m.role) fusion[fusion.length - 1].content += "\n" + m.content; else fusion.push({ ...m }); }
@@ -918,7 +970,7 @@ async function envoyerVraiment(texte, fichiers) {
   // Génération en flux, avec étapes visibles (réflexion, rédaction…)
   async function passe(messages, opt = {}) {
     const json = !!opt.json, penser = !!opt.penser; ui.co.innerHTML = ""; const ecr = ecrivain(ui.co);
-    let brut = "", sPense = null, sCode = null, tPense = performance.now(), planif = false, coupe = null, tRep = 0, nRep = 0; const t0 = performance.now();
+    let brut = "", sPense = null, sCode = null, tPense = performance.now(), planif = false, coupe = null, tRep = 0, nRep = 0, fin = null; const t0 = performance.now();
     const stopper = (raison) => { if (coupe) return; coupe = raison; try { moteur.interruptGenerate(); } catch (e) {} };
     const maj = () => {
       planif = false; let pensee = null, finiP = false, rep = "";
@@ -942,11 +994,12 @@ async function envoyerVraiment(texte, fichiers) {
       ecr.pousser(vis);
     };
     try {
-      const flux = await moteur.chat.completions.create({ messages, stream: true, max_tokens: opt.max, temperature: opt.temp ?? M.temp, top_p: M.topp || 0.9,
+      const flux = await moteur.chat.completions.create({ model: idChat, messages, stream: true, max_tokens: opt.max, temperature: opt.temp ?? M.temp, top_p: M.topp || 0.9,
         frequency_penalty: opt.freq ?? 0.2, presence_penalty: opt.code ? 0 : 0.1, extra_body: { enable_thinking: !json && penser },
-        ...(json ? { response_format: { type: "json_object", schema: SCHEMA(penser) } } : {}) });
+        ...(json ? { response_format: { type: "json_object", schema: opt.schema || SCHEMA(penser) } } : {}) });
       marquer(cle);
       for await (const morceau of flux) {
+        const fr = morceau.choices[0]?.finish_reason; if (fr) fin = fr;
         const t = morceau.choices[0]?.delta?.content || ""; if (!t) continue;
         if (!tRep) tRep = performance.now(); nRep += t.length;
         brut += t; if (!planif) { planif = true; requestAnimationFrame(maj); }
@@ -961,14 +1014,14 @@ async function envoyerVraiment(texte, fichiers) {
       if (!j) { const r = lireChamp(brut, "reponse"), a = lireChamp(brut, "action"); j = { action: a && ACTIONS.includes(a.v) ? a.v : "discuter", objet: (lireChamp(brut, "objet") || {}).v || "", options: (lireChamp(brut, "options") || {}).v || "", reponse: r ? r.v : "" }; }
       if (!ACTIONS.includes(j.action)) j.action = "discuter";
       let rep = String(j.reponse || "").trim(); if (coupe === "boucle") rep = rep.replace(/(.{12,}?)\1{2,}/gs, "$1");
-      return { it: { action: j.action, objet: String(j.objet || ""), options: String(j.options || "") }, rep, coupe, brut: coupe ? null : brut };
+      return { it: { action: j.action, objet: String(j.objet || ""), options: String(j.options || "") }, rep, coupe, brut: coupe || (fin && fin !== "stop") ? null : brut };
     }
     const d = decouper(brut, penser); let rep = d.reponse; if (coupe === "boucle") rep = rep.replace(/(.{12,}?)\1{2,}/gs, "$1");
-    return { rep, coupe };
+    return { rep, coupe, brut: coupe || (fin && fin !== "stop") ? null : brut };
   }
 
   // 1. Le cerveau lit le message, décide de l'action et répond (un seul passage)
-  const sys = PERSO[cle] + FAITS() + FORMAT;
+  const sys = systeme();
   const base = [...prefixe(), ...historique(true, Math.max(0, contenu.length - 300)), { role: "user", content: contenu }];
   const penserOK = !!M.pense && (vitesse[cle] === undefined || vitesse[cle] >= 30);   // la réflexion seulement si l'appareil est assez rapide
   let R = await passe(base, { json: true, penser: penserOK, max: penserOK ? 1100 : M.mots });
@@ -985,23 +1038,50 @@ async function envoyerVraiment(texte, fichiers) {
   }
   if (it.action !== "discuter") { const s = ajouter("Demande comprise : " + LIBELLES[it.action]); s.d = (it.objet ? "Objet : " + it.objet + "\n" : "") + (it.options ? "Options : " + it.options : ""); clore(s); }
   if (it.action === "discuter" && /\b(mdp|mot de passe|mots de passe)\b/.test(norm(vue)) && /\b(gener|genere|cree|creer|fais|fait|donne|invente|trouve)/.test(norm(vue))) it = { action: "mot_de_passe", objet: "", options: "" };   // sécurité : un mot de passe vient toujours du générateur aléatoire de l'appareil
-  const r = arret ? { texte: "D'accord, j'arrête." } : it.action === "discuter" ? { modele: "discuter" } : agir(it, vue);
+  if (!internet && (it.action === "recherche" || it.action === "meteo")) it = { action: "discuter", objet: "", options: "" };
+  let r;
+  if (arret) r = { texte: "D'accord, j'arrête." };
+  else if (it.action === "discuter") r = { modele: "discuter" };
+  else if (it.action === "meteo") { const s = ajouter("Météo : je consulte Open-Meteo"); try { r = await meteo(it.objet, it.options + " " + vue); clore(s, "Météo reçue d'Open-Meteo"); } catch (e) { s.e = "echec"; s.l = "Météo indisponible"; s.d = String(e && e.message || e); majEtape(s); r = { texte: "Je n'arrive pas à joindre le service météo pour l'instant (pas de connexion ?). Réessaie dans un moment." }; } }
+  else if (it.action === "recherche") r = { modele: "recherche", q: it.objet || vue };
+  else r = agir(it, vue);
 
   let msg;
   if (r.texte !== undefined) {               // 2a. action exécutée par le logiciel
     let texteR = r.texte;
     if (r.svg) { const s1 = ajouter("Dessin : " + r.dessin); clore(s1, "Dessin prêt : " + r.dessin); texteR = r.texte + "\n```svg\n" + r.svg + "\n```"; dernierDessin = { id: r.id || null, sujet: r.dessin }; }
-    ui.co.innerHTML = miseEnForme(texteR); msg = { role: "assistant", content: texteR, texte: texteR, jeu: r.jeu, options: r.options, liste: r.liste, action: it.action };
+    ui.co.innerHTML = miseEnForme(texteR); msg = { role: "assistant", content: texteR, texte: texteR, jeu: r.jeu, options: r.options, liste: r.liste, sources: r.sources, action: it.action };
     if (brutJSON) msg.brut = brutJSON;
-    ajouterJeux(ui.co, msg); ajouterActions(ui.d, () => ui.co.innerText);
+    ajouterJeux(ui.co, msg); ajouterSources(ui.co, msg); ajouterActions(ui.d, () => ui.co.innerText);
+  } else if (r.modele === "recherche") {     // 2d. recherche sur Wikipédia puis réponse appuyée sur les extraits (dans la même conversation : rien à relire)
+    const s = ajouter("Recherche sur Wikipédia : « " + r.q.slice(0, 60) + " »"); let res = [];
+    try { res = await chercherWiki(r.q, vue); s.d = res.map((x) => "• " + x.titre).join("\n") || "Aucun article trouvé"; clore(s, res.length ? "Wikipédia : " + res.length + " article" + (res.length > 1 ? "s" : "") + " trouvé" + (res.length > 1 ? "s" : "") : "Rien trouvé sur Wikipédia"); }
+    catch (e) { s.e = "echec"; s.l = "Wikipédia injoignable"; s.d = String(e && e.message || e); majEtape(s); }
+    const consigne = res.length ? "[Extraits de Wikipédia pour t'aider]\n" + res.map((x) => "« " + x.titre + " » : " + x.texte).join("\n\n") + "\n[Fin des extraits] Réponds maintenant à mon message en t'appuyant sur ces extraits, avec tes mots, en 2 à 5 phrases. Si la réponse n'y est pas, dis-le et donne ce que tu sais en précisant que tu n'en es pas sûr."
+      : "Je n'ai pas trouvé d'information sur Wikipédia. Réponds avec ce que tu sais, en précisant honnêtement si tu n'es pas sûr.";
+    const SCH_REP = JSON.stringify({ type: "object", properties: { action: { type: "string", enum: ["discuter"] }, objet: { type: "string" }, options: { type: "string" }, reponse: { type: "string" } }, required: ["action", "objet", "options", "reponse"] });
+    const suiteOK = !!brutJSON, baseR = suiteOK ? [...base, { role: "assistant", content: brutJSON }, { role: "user", content: consigne }] : [...base.slice(0, -1), { role: "user", content: contenu + "\n\n" + consigne }];
+    const T = await passe(baseR, { json: true, montrerTout: true, schema: SCH_REP, max: Math.max(M.mots, 500), temp: 0.4 });
+    let repR = T.rep || rep || "Je n'ai pas réussi à formuler une réponse. Tu peux reformuler ?";
+    msg = { role: "assistant", content: repR, texte: repR, action: "recherche", sources: res.map((x) => ({ titre: x.titre + " (Wikipédia)", lien: x.lien })) };
+    if (suiteOK && T.brut) { msg.brut = brutJSON; msg.suite = [{ role: "user", content: consigne }, { role: "assistant", content: T.brut }]; }
+    ui.co.innerHTML = miseEnForme(repR); ajouterSources(ui.co, msg); ajouterActions(ui.d, () => ui.co.innerText); bas();
   } else if (r.modele === "dessin" || r.modele === "programme") {   // 2b. le cerveau dessine ou programme (deuxième passage, consignes dédiées)
     const dessin = r.modele === "dessin", code = !dessin;
     const sysT = PERSO[cle] + (code ? SYSTEME_CODE : SYSTEME_SVG);
-    const baseT = dessin ? [{ role: "system", content: sysT }, ...EX_DESSIN, { role: "user", content: "Dessine : " + r.sujet }]
-      : [{ role: "system", content: sysT }, ...historique(false).slice(-2), { role: "user", content: contenu }];
-    while (baseT.length > 2 && baseT[1].role !== "user") baseT.splice(1, 1);
-    const reserve = Math.max(600, 3900 - Math.round(baseT.reduce((s, m) => s + m.content.length, 0) / 3));
-    let T = await passe(baseT, { max: Math.min(reserve, dessin ? (vitesse[cle] && vitesse[cle] < 40 ? 700 : 1000) : M.motsCode), temp: code ? 0.3 : 0.6, freq: 0, code });
+    const seul = () => { const b = dessin ? [{ role: "system", content: sysT }, ...EX_DESSIN, { role: "user", content: "Dessine : " + r.sujet }]
+      : [{ role: "system", content: sysT }, ...historique(false).slice(-2), { role: "user", content: contenu }]; while (b.length > 2 && b[1].role !== "user") b.splice(1, 1); return b; };
+    const EX_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">\n<rect width="400" height="400" fill="#bfe6ff"/>\n<circle cx="200" cy="200" r="90" fill="#ffcc33"/>\n<circle cx="170" cy="185" r="9" fill="#5b3a12"/>\n<circle cx="230" cy="185" r="9" fill="#5b3a12"/>\n<path d="M160 222Q200 266 240 222" stroke="#5b3a12" stroke-width="7" fill="none"/>\n</svg>';
+    const consigneT = dessin ? "Consigne pour cette réponse (texte normal, pas de JSON) :" + SYSTEME_SVG + " Exemple de format, un soleil :\n```svg\n" + EX_SVG + "\n```\nDessine maintenant : " + r.sujet + "."
+      : "Consigne pour cette réponse (texte normal, pas de JSON) :" + SYSTEME_CODE + "\nÉcris maintenant le programme demandé : " + contenu;
+    const maxT = dessin ? (vitesse[cle] && vitesse[cle] < 40 ? 700 : 1000) : M.motsCode, estim = (a) => Math.round(a.reduce((x, m) => x + m.content.length, 0) / 3);
+    let baseT = null, suiteOK = false;
+    if (brutJSON) { const b2 = [...base, { role: "assistant", content: brutJSON }, { role: "user", content: consigneT }]; if (estim(b2) + (dessin ? 800 : 1800) < 3900) { baseT = b2; suiteOK = true; } }   // la suite de la même conversation : rien à relire ensuite
+    if (!suiteOK) baseT = seul();
+    let reserve = Math.max(600, 3950 - estim(baseT));
+    let T = await passe(baseT, { max: Math.min(reserve, maxT), temp: code ? 0.3 : 0.6, freq: 0, code });
+    if (!arret && suiteOK && !bloc(T.rep)) { suiteOK = false; baseT = seul(); reserve = Math.max(600, 3950 - estim(baseT)); T = await passe(baseT, { max: Math.min(reserve, maxT), temp: code ? 0.3 : 0.6, freq: 0, code }); }
+    const suite = suiteOK && T.brut ? [{ role: "user", content: consigneT }, { role: "assistant", content: T.brut }] : null;
     let repT = T.rep;
     if (!arret && code) { const b = bloc(repT); if (b && !b.ferme && b.type === "html") { const s = ajouter("Programme trop long : coupé avant la fin"); s.e = "echec"; s.d = "Le cerveau a atteint sa limite de longueur. Demande une version plus simple, ou passe à Friday 2.0."; majEtape(s); } }
     if (!arret && dessin) { const b = bloc(repT); if (b && b.type === "svg") { const d = new DOMParser().parseFromString(b.code, "image/svg+xml");
@@ -1011,18 +1091,22 @@ async function envoyerVraiment(texte, fichiers) {
       if (c && !arret && c.type === "svg") { repT = "Je n'ai pas réussi ce dessin, désolé. Essaie de le décrire plus simplement, ou demande un sujet de ma bibliothèque (chat, chien, licorne, dragon, dinosaure, papillon, maison…)."; }
       else if (c && !arret) {
         const sc = ajouter("Correction automatique"), nom = c.type === "svg" ? "dessin" : "programme";
-        T = await passe([baseT[0], baseT[baseT.length - 1], { role: "assistant", content: repT }, { role: "user", content: "Le " + nom + " ne fonctionne pas : " + c.erreur + ". Corrige-le et renvoie-le en entier dans un seul bloc de code." }], { max: Math.min(reserve, dessin ? 1000 : M.motsCode), temp: 0.2, freq: 0, code });
-        repT = T.rep; clore(sc, "Correction terminée"); if (!arret) await controler(repT, ajouter);
+        const corr = "Le " + nom + " ne fonctionne pas : " + c.erreur + ". Corrige-le et renvoie-le en entier dans un seul bloc de code (texte normal, pas de JSON).";
+        const enSuite = suite && estim(baseT) + estim([{ content: T.brut }]) + 1800 < 3900;
+        if (suite && !enSuite) suite.length = 0;
+        T = await passe(enSuite ? [...baseT, { role: "assistant", content: suite[1].content }, { role: "user", content: corr }] : [baseT[0], baseT[baseT.length - 1], { role: "assistant", content: repT }, { role: "user", content: corr }], { max: Math.min(reserve, dessin ? 1000 : M.motsCode), temp: 0.2, freq: 0, code });
+        repT = T.rep; clore(sc, "Correction terminée"); if (suite && suite.length) { if (T.brut) suite.push({ role: "user", content: corr }, { role: "assistant", content: T.brut }); else suite.length = 0; } if (!arret) await controler(repT, ajouter);
       }
     }
     if (dessin && bloc(repT)?.type === "svg") dernierDessin = { id: null, sujet: r.objet || r.sujet };
     repT = repT.trim() || "Je n'ai pas réussi cette fois. Tu peux reformuler ?";
     msg = { role: "assistant", content: repT, texte: repT, action: it.action };
+    if (suite && suite.length && !arret) { msg.brut = brutJSON; msg.suite = suite; }
     ui.co.innerHTML = miseEnForme(repT); ajouterActions(ui.d, () => ui.co.innerText); bas();
   } else {                                   // 2c. simple discussion : la réponse est déjà écrite
     rep = rep || "Je n'ai pas réussi à formuler une réponse. Tu peux reformuler ?";
     msg = { role: "assistant", content: rep, texte: rep, action: "discuter" };
-    if (brutJSON && it.action === "discuter") msg.brut = brutJSON;       // mot pour mot : le cerveau reconnaîtra la suite sans tout relire
+    if (brutJSON) msg.brut = brutJSON;       // mot pour mot : le cerveau reconnaîtra la suite sans tout relire
     ui.co.innerHTML = miseEnForme(rep); ajouterActions(ui.d, () => ui.co.innerText); bas();
   }
   msg.etapes = sauverEtapes(); courante.msgs.push(msg);
@@ -1060,6 +1144,10 @@ zone.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey &
 zone.addEventListener("beforeinput", (e) => { if (e.inputType === "insertLineBreak") { e.preventDefault(); soumettre(); } });
 zone.addEventListener("input", () => { zone.style.height = "auto"; zone.style.height = Math.min(170, zone.scrollHeight) + "px"; });
 $("nouveau").addEventListener("click", () => { if (occupe) return; if (!courante || courante.msgs.length) nouvelleConv(); afficherTout(); dessinerListe(); if (innerWidth <= 820) document.body.classList.add("ferme"); zone.focus(); });
+function majInternet() { $("internet").textContent = "Internet : " + (internet ? "activé (Wikipédia, météo)" : "coupé"); }
+$("internet").addEventListener("click", () => { if (occupe) return; internet = !internet; try { localStorage.setItem("jarvis_internet", internet ? "1" : "0"); } catch (e) {} majInternet();
+  info(internet ? "Internet activé : je peux vérifier sur Wikipédia et donner la météo. Seuls les mots-clés d'une recherche ou le nom d'une ville quittent l'appareil, jamais tes conversations." : "Internet coupé : plus rien ne sort de l'appareil (sauf le tout premier téléchargement de mon cerveau)."); });
+majInternet();
 $("toutsupp").addEventListener("click", () => { if (occupe || !convs.length) return; if (!confirm("Supprimer toutes les discussions ?")) return; convs = []; courante = null; sauver(); afficherTout(); dessinerListe(); });
 function basculer() { document.body.classList.toggle("ferme"); try { localStorage.setItem("jarvis_lateral", document.body.classList.contains("ferme") ? "0" : "1"); } catch (e) {} }
 $("menu").addEventListener("click", basculer); $("voile").addEventListener("click", basculer);
