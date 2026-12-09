@@ -494,7 +494,7 @@ const COULEURS = { rouge: "#e5483c", bleu: "#3b82d6", vert: "#3fa564", jaune: "#
 const ACTIONS = ["discuter", "jeu", "dessin", "programme", "heure", "date", "blague", "pile_ou_face", "lancer_de", "minuteur", "calcul", "conversion", "mot_de_passe"];
 const FORMAT = `
 Tu réponds TOUJOURS en JSON avec 4 champs :
-- action : ce que l'utilisateur veut que Jarvis FASSE maintenant. "discuter" par défaut (conversation, question, conseil, récit). "jeu" = jouer à un jeu prêt (puissance4, morpion, snake, memory, devine, pfc, pendu, 2048). "dessin" = une image, un dessin ou un logo. "programme" = écrire ou modifier du code, une page web, une appli. "heure", "date", "blague", "pile_ou_face" (une pièce), "lancer_de" (un dé à faces), "mot_de_passe", "minuteur", "calcul", "conversion". Parler de quelque chose n'est pas le demander.
+- action : ce que l'utilisateur veut que Jarvis FASSE maintenant. "discuter" par défaut (conversation, question, conseil, récit). "jeu" = jouer à un jeu prêt : puissance4, morpion, snake (le serpent), memory (retrouver les paires de cartes), devine (le nombre mystère), pfc (pierre-feuille-ciseaux), pendu, 2048 (fusionner les chiffres). Une revanche ou « on rejoue » relance le même jeu. "dessin" = une image, un dessin ou un logo. "programme" = écrire ou modifier du code, une page web, une appli. "heure", "date", "blague", "pile_ou_face" (une pièce), "lancer_de" (un dé à faces), "mot_de_passe", "minuteur", "calcul", "conversion". Parler de quelque chose n'est pas le demander.
 - objet : le jeu, le sujet du dessin, le programme, l'opération en chiffres ("12*7"), la conversion ("5 km en miles"), sinon "".
 - options : seulement ce que l'utilisateur précise (couleurs, style, durée, longueur), sinon "".
 - reponse : ce que tu dis à l'utilisateur, en français naturel. Si l'action n'est pas "discuter", une phrase courte qui l'annonce : c'est le logiciel qui fait l'action (n'écris jamais toi-même d'heure, de mot de passe, de blague ou de résultat). N'invente JAMAIS de mot de passe, même si on insiste.`;
@@ -624,7 +624,7 @@ const PERSO = {
 };
 const FAITS = () => " Faits sûrs à ton sujet : tu fais partie de Jarvis, créé par Sans (c'est un prénom : ton créateur et propriétaire s'appelle Sans) avec l'aide de Claude, une IA d'Anthropic. Tu fonctionnes entièrement dans le navigateur de l'appareil : rien de ce que l'utilisateur écrit ne sort de l'appareil. Ton cerveau est le modèle " + MODELES[cle].cerveau + ", qui tourne grâce à WebLLM. Tu n'as pas accès à internet : ni météo, ni actualités, ni recherche. " +
   "Le logiciel s'occupe tout seul des actions quand l'utilisateur les demande : jeux (Puissance 4, Morpion, Snake, Memory, 2048, Pendu, Pierre-feuille-ciseaux, Devine le nombre, en version fluo, sombre, pastel ou aux couleurs choisies), dessins, programmes HTML, heure, minuteur, calculs, conversions. " +
-  "Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits : si tu ne sais pas, dis-le simplement.";
+  "Tu réponds exactement à ce qui est demandé (si on demande trois éléments, tu en donnes trois). Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits : si tu n'es pas sûr, dis-le simplement.";
 const SYSTEME_CODE = " On te demande un programme : ne refuse jamais pour cause de complexité ; écris une version simple mais COMPLÈTE qui fait EXACTEMENT ce qui est demandé. " +
   "Écris UN SEUL fichier HTML complet (HTML, CSS et JavaScript ensemble, sans aucune ressource externe), propre, qui fonctionne au toucher et sur ordinateur, dans un bloc ```html, suivi d'une ou deux phrases d'explication. " +
   "Commence par <!doctype html>, mets le style dans <style> et le code dans <script> à la fin du <body>. Vérifie que chaque identifiant utilisé dans le script existe dans le HTML.";
@@ -855,7 +855,7 @@ async function controler(rep, ajouter) {   // vérifie ce que le cerveau vient d
   if (b.type === "html") {
     const s = ajouter("Test du programme"); const err = await tester(b.code);
     if (err) { s.e = "echec"; s.l = "Erreur détectée"; s.d = err; majEtape(s); return { erreur: err, type: "html" }; }
-    s.e = "fini"; s.l = "Test réussi : aucune erreur détectée"; majEtape(s); return null;
+    s.e = "fini"; s.l = "Lancé sans erreur (vérifie qu'il fait bien ce que tu veux)"; majEtape(s); return null;
   }
   if (b.type === "svg") {
     const s = ajouter("Vérification du dessin"); const doc = new DOMParser().parseFromString(b.code, "image/svg+xml"), pe = doc.querySelector("parsererror");
