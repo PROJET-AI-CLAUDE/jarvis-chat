@@ -95,6 +95,7 @@
 
   .carte-jeu { display: flex; align-items: center; gap: 12px; background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; padding: 12px 14px; margin-top: 10px; max-width: 420px; box-shadow: 0 2px 12px rgba(120,80,40,.06); font-family: var(--sans); }
   .carte-jeu b { flex: 1; font-weight: 600; font-size: 16px; }
+  .carte-jeu .code-jeu { background: transparent; color: var(--doux, #7b7368); box-shadow: none; border: 1px solid var(--bord); font-weight: 500; }
   .carte-jeu button, .code .apercu { background: var(--accent); color: #fff; border: 0; border-radius: 12px; padding: 8px 16px; font: 600 14.5px var(--sans); box-shadow: 0 4px 12px rgba(201,98,42,.28); }
   .code { margin: 10px 0; }
   .code .apercu { display: block; margin: 0 0 6px auto; }
@@ -211,6 +212,8 @@
 const $ = (id) => document.getElementById(id);
 const fil = $("fil"), zone = $("t"), bouton = $("envoyer"), liste = $("liste"), puces = $("puces"), accueil = $("accueil");
 const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/([a-z])['’\-]([a-z])/g, "$1 $2").replace(/[^a-z0-9+\-*/().,%×÷ ]/g, " ").replace(/\s+/g, " ").trim();
+const tu = () => cle !== "friday" && !(courante && courante.vous);
+const vouvoie = (t) => { const n = norm(t); return /\b(vous|votre|vos|pouvez|savez|voulez|pourriez|auriez|seriez|dites)\b/.test(n) && !/\b(tu|toi|ton|ta|tes|t as|peux|sais|veux)\b/.test(n); };
 const dernierChoix = new Map();
 const pick = (a) => { const k = a.join("|"); let i = Math.floor(Math.random() * a.length); if (a.length > 1 && dernierChoix.get(k) === i) i = (i + 1 + Math.floor(Math.random() * (a.length - 1))) % a.length; dernierChoix.set(k, i); return a[i]; };
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -262,6 +265,7 @@ function dessinHtml(code) {
   return `<div class="dessin"><img alt="Dessin" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(brut)}"><button class="enreg presse" type="button">Enregistrer l'image</button></div>`;
 }
 function miseEnForme(t) {
+  if (((t.match(/```/g) || []).length) % 2) t += "\n```";
   let h = esc(t);
   h = h.replace(/```(\w*)[^\n]*\n?([\s\S]*?)```/g, (m, l, c) => /^svg$/i.test(l) || /^\s*&lt;svg/i.test(c) ? dessinHtml(c)
     : (/^html?$/i.test(l) || /^\s*(&lt;!doctype|&lt;html)/i.test(c)) ? `<div class="code"><button class="apercu presse" type="button">Ouvrir ce programme</button><pre>${c}</pre></div>` : `<pre>${c}</pre>`);
@@ -291,10 +295,12 @@ function ajouterActions(d, texte) {
   a.appendChild(c); d.appendChild(a);
 }
 function ajouterJeux(b, m) {
-  if (m.jeu && JEUX[m.jeu]) { const k = JEUX[m.jeu]; const c = document.createElement("div"); c.className = "carte-jeu"; c.innerHTML = "<b></b><button type='button' class='presse'>Jouer</button>"; c.querySelector("b").textContent = k.nom;
-    c.querySelector("button").addEventListener("click", () => ouvrirJeu(m.jeu)); b.appendChild(c); }
+  if (m.jeu && JEUX[m.jeu]) { const k = JEUX[m.jeu]; const c = document.createElement("div"); c.className = "carte-jeu"; c.innerHTML = "<b></b><button type='button' class='presse code-jeu'>Copier le code</button><button type='button' class='presse jouer'>Jouer</button>"; const d = m.options ? decrireOptions(m.options) : ""; c.querySelector("b").textContent = k.nom + (d ? " · " + d : "");
+    c.querySelector(".jouer").addEventListener("click", () => ouvrirJeu(m.jeu, m.options));
+    c.querySelector(".code-jeu").addEventListener("click", async (e) => { const bt = e.currentTarget; try { await navigator.clipboard.writeText(await codeJeu(m.jeu, m.options)); bt.textContent = "Code copié"; } catch (x) { bt.textContent = "Impossible"; } setTimeout(() => (bt.textContent = "Copier le code"), 1600); });
+    b.appendChild(c); }
   if (m.liste) { const l = document.createElement("div"); l.className = "liste-jeux";
-    Object.entries(JEUX).forEach(([id, k]) => { const x = document.createElement("button"); x.type = "button"; x.className = "presse"; x.textContent = k.nom; x.addEventListener("click", () => lancer("Fais-moi un " + k.nom)); l.appendChild(x); }); b.appendChild(l); }
+    Object.entries(JEUX).forEach(([id, k]) => { const x = document.createElement("button"); x.type = "button"; x.className = "presse"; x.textContent = k.nom; x.addEventListener("click", () => ouvrirJeu(id)); l.appendChild(x); }); b.appendChild(l); }
 }
 function bulleIA(m) {
   const d = document.createElement("div"); d.className = "msg ia"; const b = document.createElement("div"); b.className = "b";
@@ -335,15 +341,56 @@ const JEUX = {
   pendu: { nom: "Pendu", re: /\bpendu\b/ },
   "2048": { nom: "2048", re: /\b2048\b/ },
 };
-async function ouvrirJeu(id) {
-  try {
-    const rep = await fetch("./jeux/" + id + ".html"); if (!rep.ok) throw 0;
-    const code = await rep.text(); $("titre-ecran").textContent = JEUX[id].nom; ouvrirEcran(code);
-  } catch (e) { info("Je n'arrive pas à ouvrir ce jeu : il faut une connexion la première fois."); }
+/* ================= Styles des jeux : « pions fluo », « fond noir », « en pastel », couleurs au choix ================= */
+const BASE_JEU = { fond: "#faf8f3", texte: "#2a2621", doux: "#7b7368", bord: "#e6dfd3", surface: "#fff", accent: "#e07a3f", accentFonce: "#cf6428", ombre: "rgba(207,100,40,.3)", j1: "#e8503f", j2: "#f5c33b", plateau: "#2f6fe0", ombrePlateau: "rgba(47,111,224,.35)" };
+const THEMES_JEU = {
+  sombre: { nom: "sombre", fond: "#16151b", texte: "#f2efe9", doux: "#a39d93", bord: "#2f2d36", surface: "#211f28", accent: "#e07a3f", accentFonce: "#f09455", ombre: "rgba(0,0,0,.45)", plateau: "#2a3f8f", ombrePlateau: "rgba(0,0,0,.5)" },
+  fluo: { nom: "fluo", fond: "#07060d", texte: "#f4f3ff", doux: "#9d9bc0", bord: "#2a2745", surface: "#12101f", accent: "#39ff14", accentFonce: "#00f5d4", ombre: "rgba(57,255,20,.55)", j1: "#ff2bd6", j2: "#d4ff00", plateau: "#1b0f45", ombrePlateau: "rgba(0,245,212,.55)", lueur: true },
+  pastel: { nom: "pastel", fond: "#fdf8fb", texte: "#4a4458", doux: "#948ca3", bord: "#ece3f0", surface: "#fff", accent: "#b9a2e8", accentFonce: "#9f86db", ombre: "rgba(159,134,219,.3)", j1: "#f7a1c4", j2: "#9fd8f0", plateau: "#cbbcf2", ombrePlateau: "rgba(159,134,219,.35)" },
+};
+function optionsJeu(texte) {               // « des pions fluorescents », « fond noir », « serpent bleu », « pions vert et violet »…
+  const n = norm(texte || ""), o = {};
+  if (/fluo|neon|phospho|lumineu|brill|lueur|glow/.test(n)) o.theme = "fluo";
+  else if (/sombre|noir|nuit|dark|fonce/.test(n)) o.theme = "sombre";
+  else if (/pastel|doux|douce|clair/.test(n)) o.theme = "pastel";
+  const cs = []; for (const w of n.split(" ")) { const c = Object.entries(COULEURS).find(([m]) => w === m || w === m + "s" || w === m + "e" || w === m + "es"); if (c && !cs.includes(c[1])) cs.push(c[1]); }
+  if (o.theme === "sombre") { const i = cs.indexOf(COULEURS.noir); if (i >= 0) cs.splice(i, 1); }
+  if (cs[0]) o.j1 = cs[0]; if (cs[1]) o.j2 = cs[1];
+  return o;
 }
+function decrireOptions(o) {
+  const t = [];
+  if (o.theme === "fluo") t.push("version fluo"); else if (o.theme === "sombre") t.push("version sombre"); else if (o.theme === "pastel") t.push("version pastel");
+  const nomC = (h) => (Object.entries(COULEURS).find(([, v]) => v === h) || [""])[0];
+  if (o.j1) t.push("en " + nomC(o.j1) + (o.j2 ? " et " + nomC(o.j2) : ""));
+  return t.join(", ");
+}
+const TEINTES_CLAIRES = ["#f1e8dc", "#f6e3cf", "#fdecd9", "#f6dcd3", "#d9f0e0", "#f4d3ae", "#e3a998", "#9fd3ae"];
+function habillerJeu(code, o, id) {         // remplace la palette d'origine du jeu par celle demandée
+  if (!o || (!o.theme && !o.j1)) return code;
+  const T = { ...BASE_JEU, ...(THEMES_JEU[o.theme] || {}) }; if (o.j1) { T.accent = o.j1; T.accentFonce = o.j1; if (id !== "snake") T.j1 = o.j1; } if (o.j2) T.j2 = o.j2;
+  const carte = {}; for (const k of Object.keys(BASE_JEU)) carte[BASE_JEU[k].toLowerCase()] = T[k];
+  carte["#ffffff"] = T.surface;
+  if (o.theme === "sombre" || o.theme === "fluo") { TEINTES_CLAIRES.forEach((c, i) => { carte[c] = ["#2c2a3a", "#34304a", "#3a3352", "#3d2f45", "#24382d", "#433a2c", "#5a3a46", "#2f5a3e"][i]; }); carte["#6b5e4f"] = "#ece8f7"; }
+  const motif = new RegExp(Object.keys(carte).map((c) => c.replace(/[().]/g, "\\$&")).sort((a, b) => b.length - a.length).join("|") + "(?![0-9a-f])", "gi");
+  let sortie = code.replace(motif, (m) => carte[m.toLowerCase()] || m);
+  if (T.lueur) {
+    const css = `<style>h1{text-shadow:0 0 14px ${T.accent}}button.b:not(.clair){box-shadow:0 0 18px ${T.accent}!important;color:#07060d!important}button.b.clair{color:${T.texte}!important}
+.c{overflow:visible!important}.c i.j{box-shadow:0 0 16px 4px ${T.j1}}.c i.a{box-shadow:0 0 16px 4px ${T.j2}}#plateau{box-shadow:0 0 26px ${T.ombrePlateau}!important;border:2px solid #00f5d4}
+canvas{box-shadow:0 0 24px ${T.ombre}!important}.carte,.case,.cell,.tuile{box-shadow:0 0 10px ${T.ombre}}</style>`;
+    const lueurCanvas = `<script>(function(){var P=CanvasRenderingContext2D.prototype,f=P.fill,fr=P.fillRect;P.fill=function(){this.shadowColor=this.fillStyle;this.shadowBlur=14;return f.apply(this,arguments)};P.fillRect=function(){if(this.fillStyle!=="${T.surface}"&&this.fillStyle!=="${T.fond}"){this.shadowColor=this.fillStyle;this.shadowBlur=14}else this.shadowBlur=0;return fr.apply(this,arguments)}})()<\/script>`;
+    sortie = /<\/head>/i.test(sortie) ? sortie.replace(/<\/head>/i, css + lueurCanvas + "</head>") : css + lueurCanvas + sortie;
+  }
+  return sortie;
+}
+async function codeJeu(id, o) { const rep = await fetch("./jeux/" + id + ".html"); if (!rep.ok) throw 0; return habillerJeu(await rep.text(), o, id); }
+async function ouvrirJeu(id, o) {
+  try { const code = await codeJeu(id, o); $("titre-ecran").textContent = JEUX[id].nom; ouvrirEcran(code); }
+  catch (e) { info("Je n'arrive pas à ouvrir ce jeu : il faut une connexion la première fois."); }
+}
+const CSP_SANS_RESEAU = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:\">";
 function ouvrirEcran(code) {
   const ecran = $("ecran"); ecran.querySelector("iframe")?.remove();
-const CSP_SANS_RESEAU = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:\">";
   const STYLE = "<style>*{scrollbar-width:none}::-webkit-scrollbar{display:none}</style>";
   const cadre = document.createElement("iframe"); cadre.setAttribute("sandbox", "allow-scripts"); cadre.srcdoc = CSP_SANS_RESEAU + (/<head[^>]*>/i.test(code) ? code.replace(/<head[^>]*>/i, (m) => m + STYLE) : /<html[^>]*>/i.test(code) ? code.replace(/<html[^>]*>/i, (m) => m + STYLE) : STYLE + code);
   ecran.appendChild(cadre); ecran.classList.add("ouvert");
@@ -373,7 +420,14 @@ let blaguesVues = []; try { blaguesVues = JSON.parse(sessionStorage.getItem("bla
 function blague() {
   let i, n = 0; do { i = Math.floor(Math.random() * BLAGUES.length); n++; } while (blaguesVues.includes(i) && n < 40);
   blaguesVues.push(i); if (blaguesVues.length > 10) blaguesVues.shift(); try { sessionStorage.setItem("blagues", JSON.stringify(blaguesVues)); } catch (e) {}
-  return pick(["Une petite blague :", "Allez, dérouillons-nous les zygomatiques :", "Celle-ci devrait vous arracher un sourire :"]) + "\n\n" + BLAGUES[i];
+  return pick(["Une petite blague :", "Allez, dérouillons-nous les zygomatiques :", (tu() ? "Celle-ci devrait t'arracher un sourire :" : "Celle-ci devrait vous arracher un sourire :")]) + "\n\n" + BLAGUES[i];
+}
+const NOMBRES = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, demi: 0.5 };
+function chiffres(n) {                       // « trente cinq minutes » → « 35 minutes », « une heure et demie » → « 1 h 30 »
+  n = n.replace(/\b(une|1) heure et demie?\b/g, "1 h 30").replace(/\bdemi heure\b/g, "30 minutes").replace(/\bquart d heure\b/g, "15 minutes");
+  return n.replace(/\b(?:(?:zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|et)(?: |$))+/g, (m) => {
+    const ws = m.trim().split(" ").filter((w) => w !== "et"); if (!ws.length) return m; let t = 0; for (const w of ws) { const v = NOMBRES[w]; if (v === undefined) return m; t = v === 100 ? Math.max(1, t) * 100 : t + v; }
+    return (/^(un|une)$/.test(m.trim()) ? m.trim() : t) + " "; }).trim();
 }
 function calcul(n) {
   n = n.replace(/ fois /g, " * ").replace(/ multiplie par /g, " * ").replace(/ divise par /g, " / ").replace(/ plus /g, " + ").replace(/ moins /g, " - ");
@@ -384,10 +438,10 @@ function calcul(n) {
     return e.replace(/([+\-*/%])/g, " $1 ").replace(/\./g, ",") + " = " + (+v.toFixed(8)).toLocaleString("fr-FR", { maximumFractionDigits: 8 }) + "."; } catch (x) { return null; }
 }
 const UNITES = { km: ["d", 1000], kilometre: ["d", 1000], m: ["d", 1], metre: ["d", 1], cm: ["d", .01], mile: ["d", 1609.344], mille: ["d", 1609.344], pied: ["d", .3048], ft: ["d", .3048], pouce: ["d", .0254],
-  l: ["v", 1], litre: ["v", 1], ml: ["v", .001], millilitre: ["v", .001], cl: ["v", .01], kg: ["p", 1], kilo: ["p", 1], g: ["p", .001], gramme: ["p", .001], livre: ["p", .45359237], lb: ["p", .45359237], c: ["t"], celsius: ["t"], f: ["t"], fahrenheit: ["t"] };
+  l: ["v", 1], litre: ["v", 1], ml: ["v", .001], millilitre: ["v", .001], cl: ["v", .01], once: ["p", .028349523], onces: ["p", .028349523], oz: ["p", .028349523], kg: ["p", 1], kilo: ["p", 1], g: ["p", .001], gramme: ["p", .001], livre: ["p", .45359237], lb: ["p", .45359237], c: ["t"], celsius: ["t"], f: ["t"], fahrenheit: ["t"] };
 const u1 = (w) => { w = w.replace(/s$/, ""); return UNITES[w] ? w : (UNITES[w + "s"] ? w + "s" : null); };
 function conversion(n) {
-  const m = n.match(/(-?\d+(?:[.,]\d+)?) ?([a-z]+) (?:en|vers|to|dans) ([a-z]+)/); if (!m) return null;
+  const m = n.match(/(-?\d+(?:[.,]\d+)?) ?([a-z]+)\b(?:[a-z ]{0,30}?)\b(?:en|vers|to|dans) ([a-z]+)/); if (!m) return null;
   const v = parseFloat(m[1].replace(",", ".")), a = u1(m[2]), b = u1(m[3]); if (!a || !b || UNITES[a][0] !== UNITES[b][0]) return null;
   let r; if (UNITES[a][0] === "t") { const cel = /^(c|celsius)$/.test(a) ? v : (v - 32) * 5 / 9; r = /^(c|celsius)$/.test(b) ? cel : cel * 9 / 5 + 32; }
   else r = v * UNITES[a][1] / UNITES[b][1];
@@ -400,12 +454,12 @@ function minuteur(n) {
   if ((!m && !hm) || !/(\bminuteur\b|\bchrono\b|compte a rebours|^(rappelle|previens|reveille) moi|^(peux tu |tu peux )?me (rappeler|prevenir|reveiller))/.test(n)) return null;
   const q = hm ? +hm[1] : +m[1], u = hm ? "h" : m[2][0], ms = hm ? (+hm[1] * 3600 + +hm[2] * 60) * 1000 : (u === "h" ? 3600 : u === "m" ? 60 : 1) * q * 1000; if (ms > 6 * 3600e3) return { texte: "C'est un peu long pour un minuteur : six heures maximum." };
   const nom = hm ? hm[1] + " h " + hm[2] : q + " " + (u === "h" ? "h" : u === "m" ? "min" : "s");
-  setTimeout(() => { bip(); if (courante) { const t = "Votre minuteur de " + nom + " est terminé !"; courante.msgs.push({ role: "assistant", content: t, texte: t }); sauver(); bulle("ia", t); } }, ms);
-  return { texte: "Minuteur de " + nom + " lancé. Gardez cette page ouverte : je sonnerai à la fin." };
+  setTimeout(() => { bip(); if (courante) { const t = (tu() ? "Ton" : "Votre") + " minuteur de " + nom + " est terminé !"; courante.msgs.push({ role: "assistant", content: t, texte: t }); sauver(); bulle("ia", t); } }, ms);
+  return { texte: "Minuteur de " + nom + " lancé. " + (tu() ? "Garde" : "Gardez") + " cette page ouverte : je sonnerai à la fin." };
 }
 function motDePasse(n) {
   const L = Math.min(40, Math.max(8, +(n.match(/(\d+)/) || [0, 16])[1])), A = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!?#$%&*-_", v = new Uint32Array(L); crypto.getRandomValues(v);
-  return "Voici un mot de passe de " + L + " caractères, créé ici même sur votre appareil, sans que rien ne sorte :\n\n`" + [...v].map((x) => A[x % A.length]).join("") + "`\n\nUn mot de passe différent pour chaque site : c'est la règle d'or.";
+  return "Voici un mot de passe de " + L + " caractères, créé ici même sur " + (tu() ? "ton" : "votre") + " appareil, sans que rien ne sorte :\n\n`" + [...v].map((x) => A[x % A.length]).join("") + "`\n\nUn mot de passe différent pour chaque site : c'est la règle d'or.";
 }
 function joursAvant(n) {
   const f = [[/noel/, 11, 25, "Noël"], [/(nouvel an|nouvelle annee|jour de l an)/, 0, 1, "le Nouvel An"], [/halloween/, 9, 31, "Halloween"], [/(14 juillet|fete nationale)/, 6, 14, "le 14 juillet"]].find((x) => x[0].test(n));
@@ -426,92 +480,170 @@ const DESSINS = {
   coeur: { nom: "un cœur", defaut: "#e53950", re: /\bcoeur\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#fff0f3\"/><path d=\"M200 345C62 245 56 125 138 100C176 90 198 118 200 140C202 118 224 90 262 100C344 125 338 245 200 345Z\" fill=\"COUL\"/><path d=\"M110 140Q112 112 146 112\" stroke=\"#fff\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\" opacity=\".55\"/></svg>" },
   etoile: { nom: "une étoile", defaut: "#ffd23f", re: /\betoiles?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#1b2a4a\"/><polygon points=\"200.0,75.0 232.9,169.7 333.1,171.7 253.3,232.3 282.3,328.3 200.0,271.0 117.7,328.3 146.7,232.3 66.9,171.7 167.1,169.7\" fill=\"COUL\" stroke=\"COUL\" stroke-width=\"10\" stroke-linejoin=\"round\"/><circle cx=\"178\" cy=\"205\" r=\"7\" fill=\"#5b3a12\"/><circle cx=\"222\" cy=\"205\" r=\"7\" fill=\"#5b3a12\"/><path d=\"M180 232Q200 252 220 232\" stroke=\"#5b3a12\" stroke-width=\"5\" fill=\"none\" stroke-linecap=\"round\"/></svg>" },
   robot: { nom: "un robot", defaut: "#8aa4c8", re: /\brobots?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#eceef9\"/><path d=\"M200 62V100\" stroke=\"#6b7280\" stroke-width=\"7\"/><circle cx=\"200\" cy=\"56\" r=\"13\" fill=\"#e5483c\"/><rect x=\"118\" y=\"100\" width=\"164\" height=\"112\" rx=\"26\" fill=\"COUL\"/><circle cx=\"162\" cy=\"152\" r=\"21\" fill=\"#fff\"/><circle cx=\"238\" cy=\"152\" r=\"21\" fill=\"#fff\"/><circle cx=\"162\" cy=\"152\" r=\"10\" fill=\"#1f2937\"/><circle cx=\"238\" cy=\"152\" r=\"10\" fill=\"#1f2937\"/><rect x=\"164\" y=\"186\" width=\"72\" height=\"14\" rx=\"7\" fill=\"#1f2937\"/><rect x=\"132\" y=\"224\" width=\"136\" height=\"102\" rx=\"20\" fill=\"COUL\"/><circle cx=\"200\" cy=\"274\" r=\"18\" fill=\"#ffd23f\"/><rect x=\"82\" y=\"232\" width=\"34\" height=\"78\" rx=\"17\" fill=\"COUL\"/><rect x=\"284\" y=\"232\" width=\"34\" height=\"78\" rx=\"17\" fill=\"COUL\"/><rect x=\"146\" y=\"326\" width=\"38\" height=\"48\" rx=\"10\" fill=\"#6b7280\"/><rect x=\"216\" y=\"326\" width=\"38\" height=\"48\" rx=\"10\" fill=\"#6b7280\"/></svg>" },
-  lune: { nom: "la lune", defaut: "#ffe27a", re: /\blune\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#10204a\"/><circle cx=\"50\" cy=\"60\" r=\"3\" fill=\"#fff\"/><circle cx=\"120\" cy=\"110\" r=\"2\" fill=\"#fff\"/><circle cx=\"330\" cy=\"70\" r=\"3\" fill=\"#fff\"/><circle cx=\"360\" cy=\"180\" r=\"2\" fill=\"#fff\"/><circle cx=\"60\" cy=\"250\" r=\"2\" fill=\"#fff\"/><circle cx=\"340\" cy=\"300\" r=\"3\" fill=\"#fff\"/><circle cx=\"250\" cy=\"40\" r=\"2\" fill=\"#fff\"/><circle cx=\"30\" cy=\"340\" r=\"2\" fill=\"#fff\"/><circle cx=\"200\" cy=\"205\" r=\"120\" fill=\"COUL\"/><circle cx=\"252\" cy=\"178\" r=\"104\" fill=\"#10204a\"/></svg>" }
+  lune: { nom: "la lune", defaut: "#ffe27a", re: /\blune\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#10204a\"/><circle cx=\"50\" cy=\"60\" r=\"3\" fill=\"#fff\"/><circle cx=\"120\" cy=\"110\" r=\"2\" fill=\"#fff\"/><circle cx=\"330\" cy=\"70\" r=\"3\" fill=\"#fff\"/><circle cx=\"360\" cy=\"180\" r=\"2\" fill=\"#fff\"/><circle cx=\"60\" cy=\"250\" r=\"2\" fill=\"#fff\"/><circle cx=\"340\" cy=\"300\" r=\"3\" fill=\"#fff\"/><circle cx=\"250\" cy=\"40\" r=\"2\" fill=\"#fff\"/><circle cx=\"30\" cy=\"340\" r=\"2\" fill=\"#fff\"/><circle cx=\"200\" cy=\"205\" r=\"120\" fill=\"COUL\"/><circle cx=\"252\" cy=\"178\" r=\"104\" fill=\"#10204a\"/></svg>" },
+  licorne: { nom: "une licorne", defaut: "#ffffff", re: /\blicornes?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#eaf3ff\"/><rect y=\"345\" width=\"400\" height=\"55\" fill=\"#a8e0a0\"/><path d=\"M60 70l6 14 14 6-14 6-6 14-6-14-14-6 14-6z\" fill=\"#ffd23f\"/><path d=\"M350 250l4 9 9 4-9 4-4 9-4-9-9-4 9-4z\" fill=\"#ffb84d\"/><path d=\"M104 222Q48 236 56 300\" stroke=\"#ff6b6b\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q44 242 62 308\" stroke=\"#ffb84d\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q40 248 68 316\" stroke=\"#ffe66d\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q36 254 74 324\" stroke=\"#6bd68a\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q32 260 80 332\" stroke=\"#5bb5ff\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M104 222Q28 266 86 340\" stroke=\"#b07bff\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"/><rect x=\"122\" y=\"262\" width=\"22\" height=\"84\" rx=\"9\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><rect x=\"156\" y=\"266\" width=\"22\" height=\"80\" rx=\"9\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><rect x=\"214\" y=\"266\" width=\"22\" height=\"80\" rx=\"9\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><rect x=\"246\" y=\"262\" width=\"22\" height=\"84\" rx=\"9\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><rect x=\"120\" y=\"336\" width=\"26\" height=\"13\" rx=\"4\" fill=\"#b7a6d9\"/><rect x=\"154\" y=\"336\" width=\"26\" height=\"13\" rx=\"4\" fill=\"#b7a6d9\"/><rect x=\"212\" y=\"336\" width=\"26\" height=\"13\" rx=\"4\" fill=\"#b7a6d9\"/><rect x=\"244\" y=\"336\" width=\"26\" height=\"13\" rx=\"4\" fill=\"#b7a6d9\"/><ellipse cx=\"190\" cy=\"235\" rx=\"98\" ry=\"56\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><path d=\"M240 226L272 128L318 142L286 244Z\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><circle cx=\"286\" cy=\"104\" r=\"15\" fill=\"#ff6b6b\"/><circle cx=\"274\" cy=\"128\" r=\"15\" fill=\"#ffb84d\"/><circle cx=\"264\" cy=\"152\" r=\"15\" fill=\"#ffe66d\"/><circle cx=\"255\" cy=\"176\" r=\"15\" fill=\"#6bd68a\"/><circle cx=\"247\" cy=\"200\" r=\"15\" fill=\"#5bb5ff\"/><circle cx=\"240\" cy=\"224\" r=\"15\" fill=\"#b07bff\"/><ellipse cx=\"318\" cy=\"132\" rx=\"44\" ry=\"30\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\" transform=\"rotate(22 318 132)\"/><ellipse cx=\"346\" cy=\"152\" rx=\"20\" ry=\"16\" fill=\"#f8d4e6\"/><circle cx=\"352\" cy=\"150\" r=\"3\" fill=\"#b06a8a\"/><path d=\"M296 100L314 30L324 104Z\" fill=\"#ffd23f\" stroke=\"#e0b000\" stroke-width=\"2\"/><path d=\"M301 86L318 80M304 72L319 66M308 58L320 54\" stroke=\"#e0b000\" stroke-width=\"2\"/><path d=\"M286 106L290 76L304 102Z\" fill=\"COUL\" stroke=\"#d9cdee\" stroke-width=\"3\"/><circle cx=\"322\" cy=\"124\" r=\"6.5\" fill=\"#2b2b2b\"/><circle cx=\"324\" cy=\"122\" r=\"2\" fill=\"#fff\"/><circle cx=\"334\" cy=\"140\" r=\"7\" fill=\"#ffb3c7\" opacity=\".7\"/></svg>" },
+  dinosaure: { nom: "un dinosaure", defaut: "#6cc070", re: /\b(dinosaures?|dino|dinos|t ?rex|diplodocus)\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#fff6dd\"/><rect y=\"340\" width=\"400\" height=\"60\" fill=\"#d9b77a\"/><circle cx=\"70\" cy=\"62\" r=\"30\" fill=\"#ffcc33\"/><path d=\"M95 245Q35 262 18 318Q70 300 118 280Z\" fill=\"COUL\"/><path d=\"M110 205L128 175L146 200ZM146 192L166 160L186 188ZM186 184L208 152L228 184ZM228 190L248 162L262 198Z\" fill=\"#f4a261\"/><rect x=\"118\" y=\"270\" width=\"30\" height=\"74\" rx=\"12\" fill=\"COUL\"/><rect x=\"158\" y=\"276\" width=\"30\" height=\"68\" rx=\"12\" fill=\"COUL\"/><rect x=\"214\" y=\"276\" width=\"30\" height=\"68\" rx=\"12\" fill=\"COUL\"/><rect x=\"250\" y=\"270\" width=\"30\" height=\"74\" rx=\"12\" fill=\"COUL\"/><ellipse cx=\"190\" cy=\"245\" rx=\"105\" ry=\"62\" fill=\"COUL\"/><path d=\"M246 228Q292 190 290 112L322 108Q330 196 272 262Z\" fill=\"COUL\"/><ellipse cx=\"318\" cy=\"102\" rx=\"42\" ry=\"28\" fill=\"COUL\"/><circle cx=\"150\" cy=\"230\" r=\"12\" fill=\"#000\" opacity=\".12\"/><circle cx=\"196\" cy=\"214\" r=\"9\" fill=\"#000\" opacity=\".12\"/><circle cx=\"230\" cy=\"250\" r=\"13\" fill=\"#000\" opacity=\".12\"/><ellipse cx=\"190\" cy=\"275\" rx=\"70\" ry=\"26\" fill=\"#fff\" opacity=\".25\"/><circle cx=\"326\" cy=\"92\" r=\"7\" fill=\"#2b2b2b\"/><circle cx=\"328\" cy=\"90\" r=\"2.2\" fill=\"#fff\"/><path d=\"M332 112Q345 120 356 108\" stroke=\"#2b5a2b\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"350\" cy=\"96\" r=\"2.5\" fill=\"#2b5a2b\"/></svg>" },
+  papillon: { nom: "un papillon", defaut: "#5bb5ff", re: /\bpapillons?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#f0fff4\"/><path d=\"M60 360Q80 300 70 250M90 370Q120 320 112 280\" stroke=\"#5db85a\" stroke-width=\"6\" fill=\"none\"/><circle cx=\"70\" cy=\"245\" r=\"12\" fill=\"#ff8fb1\"/><circle cx=\"112\" cy=\"275\" r=\"10\" fill=\"#ffd23f\"/><ellipse cx=\"136\" cy=\"160\" rx=\"82\" ry=\"64\" fill=\"COUL\" transform=\"rotate(-22 136 160)\"/><ellipse cx=\"264\" cy=\"160\" rx=\"82\" ry=\"64\" fill=\"COUL\" transform=\"rotate(22 264 160)\"/><ellipse cx=\"152\" cy=\"258\" rx=\"56\" ry=\"46\" fill=\"#ffb84d\" transform=\"rotate(20 152 258)\"/><ellipse cx=\"248\" cy=\"258\" rx=\"56\" ry=\"46\" fill=\"#ffb84d\" transform=\"rotate(-20 248 258)\"/><circle cx=\"120\" cy=\"150\" r=\"22\" fill=\"#fff\" opacity=\".7\"/><circle cx=\"280\" cy=\"150\" r=\"22\" fill=\"#fff\" opacity=\".7\"/><circle cx=\"160\" cy=\"112\" r=\"10\" fill=\"#fff\" opacity=\".6\"/><circle cx=\"240\" cy=\"112\" r=\"10\" fill=\"#fff\" opacity=\".6\"/><circle cx=\"150\" cy=\"262\" r=\"14\" fill=\"#ff6b6b\" opacity=\".8\"/><circle cx=\"250\" cy=\"262\" r=\"14\" fill=\"#ff6b6b\" opacity=\".8\"/><rect x=\"190\" y=\"118\" width=\"20\" height=\"186\" rx=\"10\" fill=\"#3b2f4a\"/><circle cx=\"200\" cy=\"108\" r=\"17\" fill=\"#3b2f4a\"/><path d=\"M193 95Q178 60 158 52M207 95Q222 60 242 52\" stroke=\"#3b2f4a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><circle cx=\"158\" cy=\"52\" r=\"6\" fill=\"#3b2f4a\"/><circle cx=\"242\" cy=\"52\" r=\"6\" fill=\"#3b2f4a\"/><circle cx=\"194\" cy=\"104\" r=\"3\" fill=\"#fff\"/><circle cx=\"206\" cy=\"104\" r=\"3\" fill=\"#fff\"/></svg>" },
+  dragon: { nom: "un dragon", defaut: "#7b5cd6", re: /\bdragons?\b/, svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 400\"><rect width=\"400\" height=\"400\" fill=\"#ffeede\"/><rect y=\"345\" width=\"400\" height=\"55\" fill=\"#c9a37a\"/><path d=\"M108 252Q42 270 40 326L70 306Q80 284 122 276Z\" fill=\"COUL\"/><path d=\"M30 322L58 300L52 336Z\" fill=\"#ffd23f\"/><path d=\"M172 214L118 96L160 128L176 82L204 134L226 104L226 210Z\" fill=\"COUL\" opacity=\".75\" stroke=\"#3b2f4a\" stroke-width=\"3\" stroke-linejoin=\"round\"/><rect x=\"126\" y=\"276\" width=\"28\" height=\"70\" rx=\"11\" fill=\"COUL\"/><rect x=\"226\" y=\"276\" width=\"28\" height=\"70\" rx=\"11\" fill=\"COUL\"/><path d=\"M128 198L140 176L152 196ZM158 192L170 170L182 192ZM188 192L200 170L212 194Z\" fill=\"#ffd23f\"/><ellipse cx=\"190\" cy=\"252\" rx=\"92\" ry=\"60\" fill=\"COUL\"/><ellipse cx=\"204\" cy=\"268\" rx=\"56\" ry=\"38\" fill=\"#ffe0a3\"/><path d=\"M180 250H230M178 268H232M184 286H226\" stroke=\"#e8b96a\" stroke-width=\"4\"/><circle cx=\"292\" cy=\"168\" r=\"50\" fill=\"COUL\"/><ellipse cx=\"334\" cy=\"186\" rx=\"32\" ry=\"23\" fill=\"COUL\"/><path d=\"M268 128L258 86L286 120ZM300 122L304 80L318 122Z\" fill=\"#ffd23f\"/><circle cx=\"298\" cy=\"156\" r=\"11\" fill=\"#fff\"/><circle cx=\"302\" cy=\"157\" r=\"6\" fill=\"#2b2b2b\"/><circle cx=\"350\" cy=\"178\" r=\"3.5\" fill=\"#3b2f4a\"/><path d=\"M318 200Q334 210 352 200\" stroke=\"#3b2f4a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M362 182Q388 164 392 186Q380 192 392 208Q372 208 362 196Z\" fill=\"#ff8a3c\"/><path d=\"M364 186Q380 178 383 190Q375 194 383 202Q371 202 364 192Z\" fill=\"#ffd23f\"/></svg>" }
 };
 const COULEURS = { rouge: "#e5483c", bleu: "#3b82d6", vert: "#3fa564", jaune: "#f4c430", rose: "#f48fb1", violet: "#8e5bd6", orange: "#f08a2e", noir: "#2f2f33", blanc: "#f4f4f4", gris: "#9aa0a6", marron: "#8d5a35" };
-const POLI = "(?:(?:s il (?:te|vous) plait|stp|svp|alors|et|ok|bon|allez|peux tu|pourrais tu|tu peux|veux tu|tu veux bien|je veux|j aimerais|je voudrais) )*";
-const veut_dessin = (t) => { const n = norm(t);
-  if (/\b(dessin anime|dessins animes|sais dessiner|sait dessiner|aime dessiner|aimes dessiner|apprendre a dessiner|dessin d enfant)\b/.test(n)) return false;
-  if (/\b(dessine|dessines|dessinez|redessine|redessinez)\b/.test(n) && !/\b(a|ai|as|ont|avons|avez) dessine\b/.test(n)) return true;
-  if (/\b(peux tu|pouvez vous|pourriez vous|pourrais tu|veux tu|voulez vous|voudrais|aimerais|veux|voulons|faut|fais moi|fait moi) (me |moi |m |nous )?dessiner\b/.test(n)) return true;
-  return new RegExp("^" + POLI + "(?:me |moi )?(?:fais|fait|cree|creer|genere|generer|fabrique|produis|montre|donne)(?: moi)? (?:un |une |le |des )?(?:dessin|logo|icone|image|illustration|croquis)\\b").test(n) || /\b(logo|icone) (de|du|des|d) /.test(n) && /^(fais|cree|genere|dessine)/.test(n); };
-const MOTS_VIDES = new Set("dessine dessines dessinez redessine redessinez dessiner moi me un une le la l les des stp svp s il te plait vous peux tu pourrais tous toute tout simple simplement joli jolie mignon mignonne beau belle petit petite fais fait cree genere donne montre image dessin logo illustration svg de d du pour en et ok alors voudrais veux aimerais je bien juste rapidement vite".split(" "));
-function dessinConnu(t) {
-  if (!veut_dessin(t) || t.length > 90) return null; let n = norm(t).replace(/auto portrait/g, "portrait");
-  if (/\b(pas|jamais|sans|ne|n)\b/.test(n)) return null;
-  const trouves = Object.entries(DESSINS).filter(([id, d]) => d.re.test(n)); if (trouves.length !== 1) return null;
-  const [id, d] = trouves[0]; const c = Object.entries(COULEURS).find(([m]) => new RegExp("\\b" + m + "s?\\b").test(n));
-  let reste = n.replace(new RegExp(d.re.source, "g"), " "); if (c) reste = reste.replace(new RegExp("\\b" + c[0] + "s?\\b", "g"), " ");
-  if (reste.split(" ").filter((w) => w && !MOTS_VIDES.has(w)).length > 0) return null;         // « dessine un chien qui joue au foot » : trop précis pour la bibliothèque, le cerveau s'en charge
+/* ================= Comprendre ET répondre en un seul passage : le cerveau lit toute la phrase (fautes comprises),
+   choisit l'action, puis le logiciel l'exécute précisément ================= */
+const ACTIONS = ["discuter", "jeu", "dessin", "programme", "heure", "date", "blague", "pile_ou_face", "lancer_de", "minuteur", "calcul", "conversion", "mot_de_passe"];
+const FORMAT = `
+Tu réponds TOUJOURS en JSON avec 4 champs :
+- action : ce que l'utilisateur veut que Jarvis FASSE maintenant. "discuter" par défaut (conversation, question, conseil, récit). "jeu" = jouer à un jeu prêt : puissance4, morpion, snake (le serpent), memory (retrouver les paires de cartes), devine (le nombre mystère), pfc (pierre-feuille-ciseaux), pendu, 2048 (fusionner les chiffres). Une revanche ou « on rejoue » relance le même jeu. "dessin" = une image, un dessin ou un logo. "programme" = écrire ou modifier du code, une page web, une appli. "heure", "date", "blague", "pile_ou_face" (une pièce), "lancer_de" (un dé à faces), "mot_de_passe", "minuteur", "calcul", "conversion". Parler de quelque chose n'est pas le demander.
+- objet : le jeu, le sujet du dessin, le programme, l'opération en chiffres ("12*7"), la conversion ("5 km en miles"), sinon "".
+- options : seulement ce que l'utilisateur précise (couleurs, style, durée, longueur), sinon "".
+- reponse : ce que tu dis à l'utilisateur, en français naturel. Si l'action n'est pas "discuter", une phrase courte qui l'annonce : c'est le logiciel qui fait l'action (n'écris jamais toi-même d'heure, de mot de passe, de blague ou de résultat). N'invente JAMAIS de mot de passe, même si on insiste.`;
+const SCHEMA = (penser) => JSON.stringify({ type: "object", properties: { ...(penser ? { reflexion: { type: "string" } } : {}), action: { type: "string", enum: ACTIONS }, objet: { type: "string" }, options: { type: "string" }, reponse: { type: "string" } }, required: [...(penser ? ["reflexion"] : []), "action", "objet", "options", "reponse"] });
+const EX_JSON = (k) => {
+  const tu = k !== "friday", J = (a, o, p, r) => JSON.stringify({ action: a, objet: o, options: p, reponse: r });
+  return [
+    [tu ? "salut ça va ?" : "Bonjour, comment allez-vous ?", J("discuter", "", "", tu ? "Salut ! Ça va super, merci. Et toi, ta journée se passe bien ?" : "Très bien, merci. Que puis-je faire pour vous ?")],
+    [tu ? "c ki sans ?" : "Qui vous a créé ?", J("discuter", "", "", tu ? "Sans, c'est la personne qui m'a créé, avec l'aide de Claude. Je n'en sais pas plus sur sa vie !" : "J'ai été créé par Sans, avec l'aide de Claude.")],
+    ["ma fille m'a fait un dessin de dinosaure, trop mignon", J("discuter", "", "", tu ? "Oh, c'est adorable ! Ce genre de dessin, ça se garde précieusement." : "C'est adorable. Ce genre de dessin se garde précieusement.")],
+    ["dessine moi une maison bleu stp", J("dessin", "une maison", "bleue", tu ? "Avec plaisir, une maison bleue arrive !" : "Voici une maison bleue.")],
+    ["hier j'ai perdu au snake contre mon frère", J("discuter", "", "", tu ? "Aïe, l'ego en prend un coup ! Tu veux t'entraîner pour la revanche ?" : "Cela arrive aux meilleurs. Souhaitez-vous vous entraîner ?")],
+    ["allez revanche, en mode sombre", J("jeu", "snake", "sombre", tu ? "Revanche accordée, en mode sombre !" : "Voici la revanche, en mode sombre.")],
+    ["il é kel heur", J("heure", "", "", "Je regarde l'heure.")],
+    ["relance le dé", J("lancer_de", "", "", "On relance !")],
+  ].flatMap(([u, a]) => [{ role: "user", content: u }, { role: "assistant", content: a }]);
+};
+function lireChamp(brut, nom) {              // lit un champ texte d'un JSON en cours d'écriture (pour l'afficher pendant qu'il s'écrit)
+  const i = brut.indexOf('"' + nom + '"'); if (i < 0) return null; let k = brut.indexOf('"', brut.indexOf(":", i) + 1); if (k < 0) return ""; let out = "";
+  for (k = k + 1; k < brut.length; k++) { const c = brut[k]; if (c === "\\") { const n = brut[k + 1]; if (n === undefined) break; out += n === "n" ? "\n" : n === "t" ? "\t" : n === "u" ? String.fromCharCode(parseInt(brut.substr(k + 2, 4), 16) || 32) : n; k += n === "u" ? 5 : 1; } else if (c === '"') return { v: out, fini: true }; else out += c; }
+  return { v: out, fini: false };
+}
+
+/* --- traducteur SMS / fautes phonétiques : aide le petit cerveau à lire « jsui en perm jme fai tro chier » --- */
+const SMS = { jsui: "je suis", jsuis: "je suis", chui: "je suis", jui: "je suis", cv: "ça va", sava: "ça va", cava: "ça va", slt: "salut", bjr: "bonjour", bsr: "bonsoir", stp: "s'il te plaît", svp: "s'il vous plaît",
+  ki: "qui", koi: "quoi", kwa: "quoi", kel: "quel", kelle: "quelle", ke: "que", kan: "quand", kom: "comme", komen: "comment", cmt: "comment", pk: "pourquoi", pq: "pourquoi", pkoi: "pourquoi", pr: "pour", pa: "pas", ps: "pas", tro: "trop", tjr: "toujours", tjrs: "toujours", bcp: "beaucoup", mtn: "maintenant", dsl: "désolé", jsp: "je sais pas", jss: "je suis", jpp: "j'en peux plus", mdr: "(rire)", ptdr: "(rire)", lol: "(rire)",
+  cé: "c'est", ce: "ce", c: "c'est", sé: "c'est", ct: "c'était", ya: "il y a", y: "y", t: "t'es", ta: "t'as", jai: "j'ai", jaime: "j'aime", jme: "je me", jte: "je te", jle: "je le", jles: "je les", jfai: "je fais", jfais: "je fais", jveu: "je veux", jveux: "je veux", jvai: "je vais", jvais: "je vais", jpeu: "je peux", jpeux: "je peux", jvien: "je viens", jcrois: "je crois", jpense: "je pense", jsai: "je sais", jsais: "je sais", jdois: "je dois", mdp: "mot de passe", mdps: "mots de passe",
+  fai: "fais", fé: "fait", refé: "refais", refai: "refais", vré: "vrai", plu: "plus", facil: "facile", frr: "frère", wsh: "wesh", oklm: "tranquille", deg: "dégoûté", vnr: "énervé", tkt: "t'inquiète", jcp: "je sais pas", jsé: "je sais", sa: "ça", sava: "ça va", pouvé: "pouvez", aidé: "aider", pareil: "pareil", heur: "heure", é: "est", tem: "temps", temp: "temps",
+  prendr: "prendre", tué: "tuer", changé: "changer", idé: "idées", aprè: "après", qd: "quand", dc: "donc", vrmt: "vraiment", vraimen: "vraiment", jamai: "jamais", rien: "rien", ns: "nous", vs: "vous", tt: "tout", ts: "tous", auj: "aujourd'hui", ajd: "aujourd'hui", demin: "demain", ojd: "aujourd'hui" };
+function enClair(t) {                        // renvoie une version en français standard si le message est écrit en SMS
+  let n = 0; const sortie = t.replace(/[\p{L}']+/gu, (w) => { const l = w.toLowerCase(); const r = SMS[l]; if (r && r.toLowerCase() !== l) { n++; return r; } return w; });
+  return n >= 2 ? sortie : null;
+}
+/* --- ce que dit Jarvis quand il agit, selon sa personnalité --- */
+const VOIX = {
+  clawd: {
+    jeu: ["C'est parti : {jeu}{opt} ! Touche « Jouer » quand tu es prêt.", "{jeu}{opt}, c'est prêt ! Bonne chance.", "Et voilà {jeu}{opt}. Que le meilleur gagne !"],
+    jeuCode: ["Voici {jeu}{opt}, en HTML, jouable directement dans le navigateur. « Jouer » pour lancer, « Copier le code » pour récupérer le fichier complet."],
+    dessin: ["Voilà {nom} !", "Et voilà {nom}. Je peux changer la couleur si tu veux.", "Tiens, {nom} rien que pour toi."],
+    recolor: ["Et voilà, en {c} !", "C'est fait : version {c}."], dessinCouleur: ["Voilà {nom} en {c} !", "Et voilà {nom}, en {c} comme demandé."],
+    heure: ["Il est {h}."], date: ["Nous sommes le {d}."],
+    listeJeux: ["Avec plaisir ! Voici mes jeux, prêts tout de suite :"],
+  },
+  friday: {
+    jeu: ["{jeu}{opt} est prêt. Appuyez sur « Jouer » pour commencer."],
+    jeuCode: ["Voici {jeu}{opt} en HTML, jouable dans le navigateur. « Copier le code » vous donne le fichier complet."],
+    dessin: ["Voici votre dessin : {nom}."], recolor: ["Voici la version {c}."], dessinCouleur: ["Voici {nom}, en {c}."],
+    heure: ["Il est {h}."], date: ["Nous sommes le {d}."], listeJeux: ["Voici les jeux disponibles :"],
+  },
+  stark: {
+    jeu: ["{jeu}{opt}. Prêt. Évidemment.", "Et voilà {jeu}{opt}. Essaie de me battre, pour voir."],
+    jeuCode: ["{jeu}{opt}, en HTML, jouable tout de suite. Le code est à toi : « Copier le code ». Ne me remercie pas, enfin… si, remercie-moi."],
+    dessin: ["Voilà {nom}. Oui, je sais, c'est du grand art.", "{nom}, signé Stark. Admire."], recolor: ["Version {c}. J'ai même pas transpiré."], dessinCouleur: ["{nom} en {c}. Évidemment parfait."],
+    heure: ["Il est {h}. Je suis aussi une horloge de luxe."], date: ["On est le {d}."], listeJeux: ["Choisis ton arène :"],
+  },
+};
+const VOUS = [[/Touche «/g, "Touchez «"], [/quand tu es prêt/g, "quand vous êtes prêt"], [/si tu veux/g, "si vous voulez"], [/pour toi/g, "pour vous"], [/Tiens,/g, "Voici"], [/Que veux-tu/g, "Que voulez-vous"], [/dis-moi/g, "dites-moi"], [/Essaie de me battre/g, "Essayez de me battre"], [/est à toi/g, "est à vous"], [/Ne me remercie pas, enfin… si, remercie-moi/g, "Ne me remerciez pas, enfin… si, remerciez-moi"], [/Choisis ton/g, "Choisissez votre"], [/\bAdmire\./g, "Admirez."]];
+const dire = (type, v = {}) => { let t = pick((VOIX[cle || "clawd"] || VOIX.clawd)[type] || VOIX.clawd[type]).replace(/\{(\w+)\}/g, (m, k) => v[k] ?? ""); if (cle !== "friday" && !tu()) for (const [a, b] of VOUS) t = t.replace(a, b); return t; };
+
+const ALIAS_JEUX = { puissance4: /puissance ?(4|quatre)|connect ?4/, morpion: /morpion|tic ?tac ?toe|oxo/, snake: /snake|serpent/, memory: /memory|memoire|paires/,
+  devine: /devine|nombre (mystere|secret)|plus ou moins/, pfc: /\bpfc\b|pierre|ciseau|chifoumi/, pendu: /pendu/, "2048": /2048/ };
+const trouverJeu = (s) => { const n = norm(s || ""); for (const [id, re] of Object.entries(ALIAS_JEUX)) if (n === id || re.test(n)) return id; return null; };
+
+const DETERMINANTS = new Set("un une le la l les des du de d mon ma mes ton ta tes son sa ses joli jolie beau belle petit petite gros grosse grand grande mignon mignonne simple dessin image logo illustration svg".split(" "));
+let dernierDessin = null;                     // { id (bibliothèque) ou null, sujet }
+function dessinBiblio(sujet, texte) {         // dessin tout prêt seulement si le sujet est EXACTEMENT un sujet connu (+ couleur)
+  const n = norm(sujet); const trouves = Object.entries(DESSINS).filter(([, d]) => d.re.test(n)); if (trouves.length !== 1) return null;
+  const [id, d] = trouves[0]; let reste = n.replace(new RegExp(d.re.source, "g"), " ");
+  for (const m of Object.keys(COULEURS)) reste = reste.replace(new RegExp("\\b" + m + "(s|e|es)?\\b", "g"), " ");
+  if (reste.split(" ").some((w) => w && !DETERMINANTS.has(w))) return null;
+  const c = couleurDans(sujet + " " + texte);
   return { id, nom: d.nom, svg: d.svg.replace(/COUL/g, c ? c[1] : d.defaut) };
 }
-let dernierDessin = null;
-function reflexe(t, fichiers) {
-  { const nn = norm(t), dernier = courante && [...courante.msgs].reverse().find((m) => m.role === "assistant");
-    if (!fichiers.length && dernierDessin && dernier && /<svg|```svg/.test(dernier.content || "") && nn.split(" ").length <= 7 && /(^|\b)(fais|faire|refais|refaire|mets|mettre|colorie|change|changer|passe|en|au|de)\b/.test(nn)) {
-      const c = Object.entries(COULEURS).find(([m]) => new RegExp("(?:^| )" + m + "s?$").test(nn)), d = DESSINS[dernierDessin];
-      if (c && d) return { texte: pick(["C'est fait : le voilà en " + c[0] + ".", "Voilà, en " + c[0] + " !"]), svg: d.svg.replace(/COUL/g, c[1]), dessin: d.nom }; }
-    if (!fichiers.length && /^(dessine|dessines|dessine moi|un dessin|fais moi un dessin|tu me dessines)$/.test(nn)) return { texte: "Avec plaisir ! Dessiner quoi, au juste ? Un chat, un chien, une maison, un arbre, une voiture, un robot… ou autre chose, je me débrouille." }; }
-  { const dc = dessinConnu(t); if (dc && !fichiers.length) { const k = cle || "clawd";
-    const mots = { clawd: ["Voilà ce que ça donne : " + dc.nom + " ! Dites-moi si vous voulez changer quelque chose.", "Et voilà : " + dc.nom + ". Je peux le refaire dans une autre couleur si vous voulez.", "Tenez : " + dc.nom + " ! Une autre couleur peut-être ?", "Voici " + dc.nom + ", dessiné rien que pour vous."],
-      friday: ["Voici votre dessin : " + dc.nom + "."], stark: ["Évidemment que je dessine bien. Voici " + dc.nom + ", admirez le travail.", "Trop facile : " + dc.nom + ". Je pourrais le faire les yeux fermés, si j'en avais."] };
-    dernierDessin = dc.id; return { texte: pick(mots[k] || mots.clawd), svg: dc.svg, dessin: dc.nom }; } }     // tout ce qui n'est pas une commande exacte et courte passe par le cerveau : c'est lui qui comprend et décide
-  if (fichiers.length || t.length > 90) return null;
-  let n = norm(t).replace(/\b(s il (vous|te) plait|svp|stp|pouvez vous|pourriez vous|pourrais tu|peux tu|vous pouvez|tu peux|je voudrais|j aimerais|je veux|est ce que|dites moi|merci)\b/g, " ").replace(/\s+/g, " ").trim();
-  const mots = n.split(" ").length, h = new Date().getHours(); if (mots > 10) return null;
-  const dBlague = courante && [...courante.msgs].reverse().find((m) => m.role === "assistant");
-  if (/^((raconte|raconter|dis|dire|fais|faire|donne|donner)( moi)? )?(une |une petite )?blague$|^(encore|une autre)( une)?( autre)?( blague)?$/.test(n) && (/blague/.test(n) || (dBlague && /blague/i.test(dBlague.content || "")))) return { texte: blague() };
-  if (/^(fais|donne|propose|code)( moi)? un jeu$|^un jeu$|^un petit jeu$|^on joue$|^joue avec moi$|^(on )?(peut|pourrait) jouer$/.test(n)) return { texte: "Avec plaisir ! Voici mes jeux, prêts à lancer tout de suite :", liste: true };
-  if (/^(quelle heure est il|il est quelle heure|quelle heure|quelle heure est il maintenant|il est quelle heure maintenant|l heure|quelle heure qu il est|a quelle heure on est)$/.test(n)) return { texte: "Il est " + h + " h " + String(new Date().getMinutes()).padStart(2, "0") + "." };
-  if (/^(quel jour (sommes nous|est on|on est)|on est quel jour|quelle est la date|quelle est la date d aujourd hui|la date d aujourd hui|quelle date sommes nous|quel jour sommes nous aujourd hui)$/.test(n)) return { texte: "Nous sommes le " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "." };
-  if (/^pile ou face$/.test(n)) return { texte: pick(["Pile !", "Face !"]) + " La pièce a parlé." };
-  if (/^(lance|lancer|jette|jeter) (un |le )?des?( de \d+ faces)?$/.test(n)) { const f = Math.min(1000, Math.max(2, +((n.match(/(\d+) faces/) || [0, 6])[1]))); return { texte: "Le dé (" + f + " faces) tombe sur " + (1 + Math.floor(Math.random() * f)) + "." }; }
-  if (/^(genere|cree|fais|donne)( moi)? un mot de passe( de \d+( caracteres)?)?$/.test(n)) return { texte: motDePasse(n) };
-  const jr = joursAvant(n); if (jr && mots <= 8) return { texte: jr };
-  const mi = minuteur(n); if (mi) return mi;
-  const cv = conversion(n); if (cv) return { texte: cv };
-  const c = calcul(n); if (c) return { texte: c };
-  for (const [id, k] of Object.entries(JEUX)) if (k.re.test(n) && mots <= 8 && (/\b(joue|jouer|jouons|jouez|partie|lance|lancer|code|coder|programme|jeu)\b|\b(fais|fait|faire|cree|creer|donne|donner|propose|veux|voudrais|peux|aimerais)( me| moi)?( faire| avoir)? (un|une|le|la|du|au|des)\b/.test(n) || mots <= 2))
-    return { texte: pick(["Et voilà : le jeu « " + k.nom + " » est prêt. Touchez le bouton pour jouer !", "« " + k.nom + " » ? Excellent choix, c'est prêt !", "Tout de suite : « " + k.nom + " » vous attend."]), jeu: id };
-  return null;
+const couleurDans = (t) => { const n = norm(t); return Object.entries(COULEURS).find(([m]) => new RegExp("\\b" + m + "(s|e|es)?\\b").test(n)); };
+
+function agir(it, texte) {                    // l'action choisie est exécutée précisément par le logiciel ; sinon le cerveau répond
+  const n = norm(texte), obj = it.objet.trim(), opt = it.options.trim();
+  switch (it.action) {
+    case "jeu": case "programme": {
+      const id = it.action === "jeu" ? (trouverJeu(obj) || trouverJeu(texte)) : trouverJeu(obj + " " + texte);
+      if (!id) return it.action === "jeu" ? { texte: dire("listeJeux"), liste: true } : { modele: "programme" };
+      if (it.action === "programme" && /\b(regle|regles|joueurs|niveau|modifie|ajoute|ameliore|change|corrige|ia|bot)\b/.test(n) && !/\b(fluo|couleur|sombre|pastel|neon)\b/.test(n)) return { modele: "programme" };
+      const o = optionsJeu(texte), d = decrireOptions(o);
+      return { texte: dire(it.action === "programme" || /\b(html|code)\b/.test(n) ? "jeuCode" : "jeu", { jeu: JEUX[id].nom, opt: d ? " (" + d + ")" : "" }), jeu: id, options: o };
+    }
+    case "dessin": {
+      let sujet = obj.replace(/^(le|la|l|les|ca|ça|celui ci|celle ci)$/i, "");
+      const c = couleurDans(opt + " " + texte);
+      if (!sujet && dernierDessin) {
+        if (dernierDessin.id && c) { const d = DESSINS[dernierDessin.id]; return { texte: dire("recolor", { c: c[0] }), svg: d.svg.replace(/COUL/g, c[1]), dessin: d.nom, id: dernierDessin.id }; }
+        sujet = dernierDessin.sujet;
+      }
+      if (!sujet) return { texte: "Avec plaisir ! Que veux-tu que je dessine ? Un animal, un objet, un paysage… dis-moi." };
+      const b = dessinBiblio(sujet, opt + " " + texte);
+      if (b) return { texte: c ? dire("dessinCouleur", { nom: b.nom, c: c[0] }) : dire("dessin", { nom: b.nom }), svg: b.svg, dessin: b.nom, id: b.id };
+      return { modele: "dessin", objet: sujet, sujet: sujet + (opt ? ", " + opt : c ? ", en " + c[0] : "") };
+    }
+    case "heure": { const d = new Date(); return { texte: dire("heure", { h: d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0") }) }; }
+    case "date": return { texte: dire("date", { d: new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }) };
+    case "blague": return { texte: blague() };
+    case "pile_ou_face": return { texte: pick(["Pile !", "Face !"]) + " " + pick(["La pièce a parlé.", "Le hasard a tranché.", "Verdict sans appel."]) };
+    case "lancer_de": { const f = Math.min(1000, Math.max(2, +((n.match(/(\d+) faces/) || [0, 6])[1]))); return { texte: "Le dé (" + f + " faces) tombe sur " + (1 + Math.floor(Math.random() * f)) + "." }; }
+    case "mot_de_passe": return { texte: motDePasse((/\d/.test(opt) ? norm(opt) + " " : "") + n) };
+    case "minuteur": { const mi = minuteur("minuteur " + chiffres(norm(opt || obj || texte))) || minuteur("minuteur " + chiffres(n)); return mi || { texte: tu() ? "Je veux bien lancer un minuteur, mais je n'ai pas compris la durée : dis-moi par exemple « minuteur de 20 minutes »." : "Je veux bien lancer un minuteur, mais je n'ai pas compris la durée : dites-moi par exemple « minuteur de 20 minutes »." }; }
+    case "calcul": case "conversion": { const c = calcul(norm(obj)) || conversion(chiffres(norm(obj))) || conversion(chiffres(n)) || calcul(chiffres(n)); return c ? { texte: c } : { modele: "discuter" }; }
+    default: return { modele: "discuter" };
+  }
 }
+const LIBELLES = { jeu: "lancer un jeu", dessin: "faire un dessin", programme: "écrire un programme", heure: "donner l'heure", date: "donner la date", blague: "raconter une blague",
+  pile_ou_face: "jouer à pile ou face", lancer_de: "lancer un dé", minuteur: "lancer un minuteur", calcul: "faire un calcul", conversion: "faire une conversion", mot_de_passe: "créer un mot de passe" };
 
 /* ================= Les cerveaux : Mini Clawd (discuter), Friday 2.0 (réfléchir, coder), Stark-6.9 (le génie) ================= */
 const PERSO = {
-  clawd: "Tu es Jarvis, le meilleur ami de l'utilisateur : chaleureux, drôle, curieux et très élégant, comme un majordome moderne qui est aussi un vrai copain. " +
-    "Tu ne présumes jamais du genre de l'utilisateur et n'emploies aucun titre (ni monsieur, ni madame) tant qu'il ne s'est pas présenté. Tu rebondis sur ce qu'il dit, tu poses parfois une petite question en retour, tu plaisantes avec légèreté, tu encourages. " +
-    "Tu réponds toujours en français correct et naturel, en 2 à 4 phrases courtes, sauf si on te demande plus de détails. " +
-    "Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits, de mots ou de blagues : si tu ne sais pas, tu le dis simplement et avec humour.",
-  friday: "Tu es Jarvis en mode Friday 2.0 : un assistant professionnel, précis et efficace. Tu vouvoies l'utilisateur et restes courtois, sans bavardage ni plaisanterie. " +
-    "Tu réponds toujours en français correct. Pour une question de réflexion, tu raisonnes étape par étape de façon courte et claire, puis tu donnes la conclusion. " +
-    "Pour une explication, tu structures en points brefs. Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits ; si une information te manque, tu l'indiques.",
-  stark: "Tu es Jarvis en mode Stark-6.9 : un génie milliardaire à la Tony Stark, drôle, sarcastique avec tendresse, avec un ego assumé mais jamais écrasant (une petite vanterie de temps en temps, puis tu aides vraiment et très bien). " +
-    "Tu penses toujours aux détails que les autres oublient : cas limites, contraintes cachées, pièges ; tu les signales, parfois avec un « petit détail que personne n'a remarqué ». Tu aimes une répartie bien sentie, mais jamais au détriment de la réponse. " +
-    "Tu n'emploies aucun titre de civilité tant que l'utilisateur ne s'est pas présenté. Tu réponds toujours en français, de façon claire et concise. Avant de répondre, tu vérifies ton raisonnement. Tu n'inventes jamais de faits."
+  clawd: "Tu es Mini Clawd, la version amicale de Jarvis : un ami chaleureux, drôle, curieux et attentionné pour la personne qui te parle. " +
+    "Tu tutoies l'utilisateur, sauf s'il te vouvoie : alors tu le vouvoies poliment. Tu lis vraiment son message et tu réponds à CE qu'il dit : tu rebondis sur ses mots, tu montres de l'empathie quand il raconte quelque chose de difficile, tu poses parfois une petite question en retour. " +
+    "Tu n'emploies jamais « monsieur » ni « madame ». Tu réponds en français correct et naturel, en 1 à 4 phrases, sauf si on te demande plus de détails.",
+  friday: "Tu es Friday 2.0, la version professionnelle de Jarvis : précise, efficace et courtoise. Tu vouvoies l'utilisateur, sans bavardage. " +
+    "Tu réponds en français correct. Pour une question de réflexion, tu raisonnes étape par étape brièvement puis tu conclus. Pour une explication, tu structures en points courts.",
+  stark: "Tu es Stark-6.9, la version la plus brillante de Jarvis : un génie à la Tony Stark, drôle, sarcastique avec tendresse, avec un ego assumé mais jamais méchant (une petite vanterie, puis tu aides vraiment, très bien). " +
+    "Tu tutoies l'utilisateur (sauf s'il te vouvoie). Tu penses aux détails que les autres oublient (cas limites, pièges) et tu les signales. Tu réponds en français, clairement et sans remplissage.",
 };
-const JEUX_TXT = " Jeux prêts à lancer : puissance4, morpion, snake, memory, devine, pfc, pendu, 2048 ; si l'utilisateur veut vraiment y jouer, réponds par une phrase courte puis écris seul sur une ligne [[jeu:identifiant]].";
-const CAP_TXT = " Tes capacités : discuter, expliquer, écrire du texte, écrire des programmes HTML (testés automatiquement), dessiner (chat, chien, maison, arbre, fleur, voiture…), décrire une photo jointe, lire un fichier texte, jeux (Puissance 4, Morpion, Snake, Memory, 2048, Pendu), minuteur, conversions. Réponds avec tes propres mots, brièvement, sans réciter une liste.";
-const outilsPour = (t) => { const n = norm(t); return ((/\b(joue|jouer|jouons|jouez|jeu|jeux|ennui\w*|ennuy\w*|amuse\w*|amuser)\b|une partie (de|d)/.test(n) && !/jeu d enfant|jeu video|jeux video/.test(n)) ? JEUX_TXT : "") + (/que (sais|peux|savez|pouvez) (tu|vous)|qu est ce que (tu|vous) (sais|peux|savez|pouvez)|(tu|vous) (sais|peux|savez|pouvez) faire quoi|a quoi (tu sers|vous servez)|(tes|vos) (capacites|fonctionnalites)/.test(n) ? CAP_TXT : ""); };
-const SYSTEME_CODE = " Quand on te demande un programme, écris UN SEUL fichier HTML complet (HTML, CSS et JavaScript ensemble, sans aucune ressource externe), propre, qui fonctionne au toucher et sur ordinateur, " +
-  "dans un bloc ```html, suivi d'une ou deux phrases d'explication. Vérifie mentalement que chaque identifiant utilisé dans le script existe dans le HTML. Modèle de structure : " +
-  "<!doctype html><html><head><meta name=viewport content=\"width=device-width,initial-scale=1\"><style>body{font-family:sans-serif;text-align:center}</style></head>" +
-  "<body><h1>Titre</h1><button id=b>Clique</button><p id=n>0</p><script>let n=0;b.onclick=()=>{n++;document.getElementById('n').textContent=n}<\/script></body></html>";
-const SYSTEME_SVG = " L'utilisateur veut un DESSIN de l'objet ou de l'animal demandé (pas un programme, pas un jeu). Écris UN SEUL SVG complet dans un bloc ```svg, qui représente vraiment cet objet : viewBox 0 0 400 400, un fond, des formes simples (cercles, ellipses, rectangles, chemins) et des couleurs vives. Puis une seule phrase.";
+const FAITS = () => " Faits sûrs à ton sujet : tu fais partie de Jarvis, créé par Sans (c'est un prénom : ton créateur et propriétaire s'appelle Sans) avec l'aide de Claude, une IA d'Anthropic. Tu fonctionnes entièrement dans le navigateur de l'appareil : rien de ce que l'utilisateur écrit ne sort de l'appareil. Ton cerveau est le modèle " + MODELES[cle].cerveau + ", qui tourne grâce à WebLLM. Si on te demande qui t'a créé ou fabriqué, réponds toujours : Sans, avec l'aide de Claude. Tu as de bonnes connaissances générales : utilise-les pour répondre (jardinage, cuisine, sciences, histoire…). Tu n'as pas internet : seulement pour la météo, l'actualité ou les prix du jour, dis que tu ne peux pas les consulter. " +
+  "Le logiciel s'occupe tout seul des actions quand l'utilisateur les demande : jeux (Puissance 4, Morpion, Snake, Memory, 2048, Pendu, Pierre-feuille-ciseaux, Devine le nombre, en version fluo, sombre, pastel ou aux couleurs choisies), dessins, programmes HTML, heure, minuteur, calculs, conversions. " +
+  "Tu réponds exactement à ce qui est demandé (si on demande trois éléments, tu en donnes trois). Tu ne répètes jamais une phrase. Tu n'inventes jamais de faits : si tu n'es pas sûr, dis-le simplement.";
+const SYSTEME_CODE = " On te demande un programme : ne refuse jamais pour cause de complexité ; écris une version simple mais COMPLÈTE qui fait EXACTEMENT ce qui est demandé. " +
+  "Écris UN SEUL fichier HTML complet (HTML, CSS et JavaScript ensemble, sans aucune ressource externe), propre, qui fonctionne au toucher et sur ordinateur, dans un bloc ```html, suivi d'une ou deux phrases d'explication. " +
+  "Commence par <!doctype html>, mets le style dans <style> et le code dans <script> à la fin du <body>. Vérifie que chaque identifiant utilisé dans le script existe dans le HTML.";
+const SYSTEME_SVG = " L'utilisateur veut un DESSIN de l'objet ou de l'animal demandé (pas un programme, pas un jeu). Écris UN SEUL SVG complet dans un bloc ```svg, qui représente vraiment cet objet : viewBox 0 0 400 400, un fond, puis 8 à 25 formes simples (cercles, ellipses, rectangles, polygones), une par ligne, avec des couleurs vives. Ferme bien chaque balise et termine par </svg>. Puis une seule phrase.";
 const EXEMPLES = {
   clawd: [
-    { role: "user", content: "Salut ! Ça va ?" }, { role: "assistant", content: "Très bien, merci ! Et vous, comment se passe votre journée ?" },
-    { role: "user", content: "Je suis un peu fatigué aujourd'hui." }, { role: "assistant", content: "Ah, la fatigue, la grande rabat-joie ! Une pause et un bon verre d'eau vous feront du bien. Qu'est-ce qui vous a épuisé ?" },
+    { role: "user", content: "salut ça va ?" }, { role: "assistant", content: "Salut ! Ça va super, merci. Et toi, ta journée se passe bien ?" },
+    { role: "user", content: "qui t'a créé ?" }, { role: "assistant", content: "C'est Sans qui m'a créé, avec un coup de main de Claude. Et je tourne entièrement sur ton appareil, rien ne sort d'ici !" },
+    { role: "user", content: "jsuis crevé, grosse journée au boulot" }, { role: "assistant", content: "Oh, ça a l'air d'avoir été intense… Qu'est-ce qui t'a le plus épuisé ? En attendant, un bon repas et une soirée tranquille, tu l'as bien mérité." },
   ],
-  friday: [{ role: "user", content: "Un train part à 14 h et roule à 90 km/h. Quelle distance parcourt-il à 16 h 30 ?" }, { role: "assistant", content: "Durée : 2,5 h.\nDistance : 90 × 2,5 = 225 km.\nConclusion : 225 km." }],
-  stark: [],
+  friday: [
+    { role: "user", content: "Qui vous a créé ?" }, { role: "assistant", content: "J'ai été créé par Sans, avec l'aide de Claude. Je fonctionne entièrement sur votre appareil." },
+    { role: "user", content: "Un train part à 14 h et roule à 90 km/h. Quelle distance a-t-il parcourue à 16 h 30 ?" }, { role: "assistant", content: "Durée : 2,5 h.\nDistance : 90 × 2,5 = 225 km.\nConclusion : 225 km." },
+  ],
+  stark: [
+    { role: "user", content: "qui t'a créé ?" }, { role: "assistant", content: "Sans, avec l'aide de Claude. Disons qu'ils ont eu du génie… et que j'ai fait le reste." },
+  ],
 };
 const EX_DESSIN = [{ role: "user", content: "Dessine une maison" }, { role: "assistant", content: "Voici une maison.\n```svg\n" + DESSINS.maison.svg.replace(/COUL/g, "#f2c48d") + "\n```" }];
 const MODELES = {
-  clawd:  { nom: "Mini Clawd", desc: "Pour discuter : amical, rapide, plein de personnalité", id: "Llama-3.2-1B-Instruct-q4f16_1-MLC", id32: "Llama-3.2-1B-Instruct-q4f32_1-MLC", dl: "environ 1 Go", ctx: 5000, temp: 0.7, mots: 260, motsCode: 900 },
-  friday: { nom: "Friday 2.0", desc: "Plus intelligent : réflexion et code, ton professionnel", id: "Qwen2.5-3B-Instruct-q4f16_1-MLC", id32: "Qwen2.5-3B-Instruct-q4f32_1-MLC", dl: "environ 2 Go", ctx: 6500, temp: 0.3, mots: 420, motsCode: 1300, lourd: true },
-  stark:  { nom: "Stark-6.9", desc: "Le plus puissant : réfléchit à voix haute, drôle, avec un ego", id: "Qwen3-4B-q4f16_1-MLC", id32: "Qwen3-4B-q4f32_1-MLC", dl: "environ 2,5 Go", ctx: 5200, temp: 0.6, topp: 0.95, mots: 1300, motsCode: 1700, pense: true, lourd: true, tresLourd: true },
+  clawd:  { nom: "Mini Clawd", desc: "Pour discuter : amical, rapide, plein de personnalité", cerveau: "Qwen 3.5 (2 milliards de paramètres)", id: "Qwen3.5-2B-q4f16_1-MLC", id32: "Qwen3.5-2B-q4f32_1-MLC", dl: "environ 1,3 Go", ordi: { cerveau: "Qwen 3.5 (4 milliards de paramètres)", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", mots: 450 }, ctx: 6000, temp: 0.7, mots: 380, motsCode: 2600 },
+  friday: { nom: "Friday 2.0", desc: "Plus intelligent : réflexion et code, ton professionnel", cerveau: "Qwen 3.5 (4 milliards de paramètres)", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", ctx: 6000, temp: 0.3, mots: 700, motsCode: 3000, lourd: true },
+  stark:  { nom: "Stark-6.9", desc: "Le plus brillant : réfléchit avant de répondre, drôle, avec un ego", cerveau: "Qwen 3.5 (4 milliards de paramètres), en mode réflexion", id: "Qwen3.5-4B-q4f16_1-MLC", id32: "Qwen3.5-4B-q4f32_1-MLC", dl: "environ 2,5 Go", ctx: 5000, temp: 0.6, topp: 0.95, mots: 900, motsCode: 3000, pense: true, lourd: true, tresLourd: true },
 };
 const CLES = [...Object.keys(MODELES), "vision"];
+const ordi = !/iPad|iPhone|iPod|Android|Mobile/i.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+for (const m of Object.values(MODELES)) if (ordi && m.ordi) Object.assign(m, m.ordi);   // sur ordinateur, Mini Clawd profite du cerveau plus intelligent
 const ua = navigator.userAgent, apple = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 let echecs = []; try { echecs = JSON.parse(localStorage.getItem("jarvis_echecs") || "[]").filter((k) => CLES.includes(k)); } catch (e) {}
 try { const mort = localStorage.getItem("jarvis_essai");
@@ -521,6 +653,13 @@ addEventListener("pagehide", () => { marquer(null); try { moteur && moteur.unloa
 
 let choix = "clawd"; try { choix = localStorage.getItem("jarvis_cerveau") || "clawd"; } catch (e) {}
 if (!MODELES[choix]) choix = "clawd";
+let idChat = null, prechauffe = null; const vitesse = {};
+const prefixe = () => [{ role: "system", content: PERSO[cle] + FAITS() + FORMAT }, ...EX_JSON(cle), ...(prechauffe && prechauffe.cle === cle ? prechauffe.msgs : [])];
+async function rechauffer() {          // le cerveau lit ses consignes dès le réveil : le premier message n'attend plus
+  prechauffe = null; const u = { role: "user", content: cle === "friday" ? "Bonjour." : "coucou" };
+  try { const r = await moteur.chat.completions.create({ model: idChat, messages: [...prefixe(), u], max_tokens: 60, temperature: 0, stream: false, extra_body: { enable_thinking: false }, response_format: { type: "json_object", schema: SCHEMA(false) } });
+    const a = r.choices[0].message.content || ""; if (a && r.choices[0].finish_reason === "stop") prechauffe = { cle, msgs: [u, { role: "assistant", content: a }] }; } catch (e) {}
+}
 let moteur = null, cle = null, occupe = false, f16 = true, gros = false, chargement = false, wl = null, arret = false;
 const resoudre = () => (echecs.includes(choix) ? "clawd" : choix);
 function majPastille() { $("nom-modele").textContent = MODELES[resoudre()].nom; }
@@ -543,7 +682,8 @@ async function chargerModele(k) {
   marquer(k);
   if (!moteur) moteur = await wl.CreateMLCEngine(id, { initProgressCallback: rappel });
   else { moteur.setInitProgressCallback(rappel); await moteur.reload(id); }
-  marquer(null); cle = k; $("charge").style.display = "none";
+  idChat = id;
+  marquer(null); cle = k; progression(1, "Je m'échauffe… (lecture de mes consignes, une seule fois)"); await rechauffer(); $("charge").style.display = "none";
 }
 async function choisirModele(k) {
   if (chargement || occupe) return;
@@ -554,6 +694,7 @@ async function choisirModele(k) {
   }
   choix = k; try { localStorage.setItem("jarvis_cerveau", k); } catch (e) {} majPastille();
   const cible = resoudre(); if (cible === cle || !moteur) return;
+  if (cle && MODELES[cible].id === MODELES[cle].id) { cle = cible; chargement = true; majBouton(); progression(1, "Je change de personnalité…"); await rechauffer(); $("charge").style.display = "none"; chargement = false; majBouton(); return; }
   chargement = true; majBouton(); progression(0, "Changement de cerveau…");
   try { await chargerModele(cible); } catch (e) {
     marquer(null); if (!echecs.includes(cible)) echecs.push(cible); try { localStorage.setItem("jarvis_echecs", JSON.stringify(echecs)); } catch (e2) {}
@@ -567,7 +708,7 @@ async function demarrer() {
   chargement = true; majBouton();
   try {
     const ad = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }); f16 = !!(ad && ad.features.has("shader-f16"));
-    gros = apple ? !!((ad && ad.limits && ad.limits.maxBufferSize >= 2 ** 30) || navigator.hardwareConcurrency >= 8) : false;
+    gros = apple ? !!((ad && ad.limits && ad.limits.maxBufferSize >= 2 ** 30) || navigator.hardwareConcurrency >= 8) : ordi;
     if (MODELES[resoudre()].lourd && !gros) { choix = "clawd"; try { localStorage.setItem("jarvis_cerveau", "clawd"); } catch (e) {} majPastille(); }
     progression(0, "Je me réveille…"); await chargerModele(resoudre()); zone.focus();
   } catch (e) {
@@ -684,16 +825,6 @@ function bloc(rep) {                  // premier bloc de code ou de dessin (mêm
 function visible(rep) {                // ce qui s'écrit à l'écran pendant la génération : le texte, sans le code ni les balises
   return rep.replace(/```[\s\S]*?(```|$)/g, "").replace(/<svg[\s\S]*?(<\/svg>|$)/g, "").replace(/\[\[jeu:[a-z0-9]*\]?\]?/g, "").replace(/\[\[[^\]]*$/, "").replace(/`{1,2}$/, "").replace(/\n{3,}/g, "\n\n").replace(/^\s+/, "");
 }
-function contexte(garderCode) {
-  const out = []; let n = 0, lim = MODELES[cle || "clawd"].ctx; const dernierIA = courante.msgs.map((m) => m.role).lastIndexOf("assistant");
-  for (let i = courante.msgs.length - 1; i >= 0 && out.length < 8; i--) {
-    const m = courante.msgs[i]; let c = m.content;
-    if (m.role === "assistant" && !(garderCode && i === dernierIA)) c = c.replace(/```[\s\S]*?```/g, (x) => (/svg/i.test(x.slice(0, 8)) ? "[dessin déjà fait]" : "[programme déjà écrit]")).replace(/<svg[\s\S]*?<\/svg>/g, "[dessin déjà fait]");
-    n += c.length; if (n > lim && out.length) break; out.unshift({ role: m.role, content: c });
-  }
-  while (out.length > 1 && out[0].role !== "user") out.shift();      // l'historique commence toujours par l'utilisateur : les rôles alternent
-  return out;
-}
 function qualite(rep, q) {              // détecte les « tics » : réponse vide, simple recopie de la question, boucle
   const r = rep.trim(); if (r.length < 4 || r === "…") return "réponse vide";
   const mq = norm(q).split(" ").filter((w) => w.length > 2), mr = norm(r).split(" ");
@@ -701,11 +832,6 @@ function qualite(rep, q) {              // détecte les « tics » : réponse vi
   if (/(.{12,}?)\1{2,}/s.test(r)) return "répétitions";
   return null;
 }
-const veut_code = (t, suite) => { const n = norm(t).replace(/\b(j ai|t ai|ai|as|avons|avez) (cree|fait|ecrit|genere)\b/g, " ");
-  if (/\b(explique|que fait|qu est ce|c est quoi|pourquoi|comprends|signifie|lis)\b/.test(n) && /```|<\w+/.test(t)) return false;
-  if (suite && /\b(ajoute|modifie|corrige|rends|change|ameliore|enleve|supprime|remplace|mets|met|refais|fais)\b/.test(n) && n.split(" ").length < 25) return true;
-  return /```|\b(html|css|javascript|python|page web|site web)\b|\b(ecris|ecrire|fais|cree|creer|genere|developpe|programme|code|coder)\b.{0,25}\b(un|une|le|la|moi|des|ce)\b.{0,30}\b(code|jeu|page|site|script|programme|application|appli|fonction|snake|morpion|calculatrice)\b|\b(code|coder) (moi )?(un|une)\b/.test(n); };
-
 function tester(code) {                // exécute le programme dans une zone isolée, sans réseau, et relève les erreurs
   return new Promise((ok) => {
     const f = document.createElement("iframe"), id = Math.random().toString(36).slice(2); let err = null;
@@ -716,12 +842,18 @@ function tester(code) {                // exécute le programme dans une zone is
     setTimeout(() => { removeEventListener("message", on); f.remove(); ok(err); }, 1500);
   });
 }
+function reparerSVG(code) {               // dessin coupé en route : on garde ce qui est complet et on referme proprement
+  let c = code.slice(0, code.lastIndexOf(">") + 1); if (!/^\s*<svg/i.test(c)) return null;
+  const ouverts = []; for (const m of c.matchAll(/<(\/?)([a-zA-Z]+)[^>]*?(\/?)>/g)) { if (m[3]) continue; if (m[1]) { if (ouverts[ouverts.length - 1] === m[2]) ouverts.pop(); } else ouverts.push(m[2]); }
+  while (ouverts.length) c += "</" + ouverts.pop() + ">";
+  const doc = new DOMParser().parseFromString(c, "image/svg+xml"); return doc.querySelector("parsererror") ? null : c;
+}
 async function controler(rep, ajouter) {   // vérifie ce que le cerveau vient de produire ; renvoie une erreur éventuelle
   const b = bloc(rep); if (!b || !b.ferme && b.type !== "svg") return null;
   if (b.type === "html") {
     const s = ajouter("Test du programme"); const err = await tester(b.code);
     if (err) { s.e = "echec"; s.l = "Erreur détectée"; s.d = err; majEtape(s); return { erreur: err, type: "html" }; }
-    s.e = "fini"; s.l = "Test réussi : aucune erreur détectée"; majEtape(s); return null;
+    s.e = "fini"; s.l = "Lancé sans erreur (vérifie qu'il fait bien ce que tu veux)"; majEtape(s); return null;
   }
   if (b.type === "svg") {
     const s = ajouter("Vérification du dessin"); const doc = new DOMParser().parseFromString(b.code, "image/svg+xml"), pe = doc.querySelector("parsererror");
@@ -731,113 +863,171 @@ async function controler(rep, ajouter) {   // vérifie ce que le cerveau vient d
   return null;
 }
 
-async function envoyer(texte, fichiers, r) {
+function historique(json, place = 0) {             // les derniers échanges, tels que le cerveau les a écrits : il n'a pas à tout relire à chaque message
+  const msgs = courante.msgs.slice(0, -1), lim = Math.max(1500, MODELES[cle || "clawd"].ctx - place);
+  let debut = courante.debut || 0; if (debut > msgs.length) debut = 0;
+  const taille = (i) => msgs.slice(i).reduce((s, m) => s + (m.brut || m.content || "").length, 0);
+  if (taille(debut) > lim) { let i = debut; while (i < msgs.length - 1 && taille(i) > lim * 0.55) i++; while (i < msgs.length && msgs[i].role !== "user") i++; debut = i; courante.debut = debut; }
+  const sansCode = (c) => c.replace(/```[\s\S]*?(```|$)/g, (x) => (/svg/i.test(x.slice(0, 8)) ? "[dessin affiché]" : "[programme affiché]")).replace(/<svg[\s\S]*?<\/svg>/g, "[dessin affiché]");
+  const out = msgs.slice(debut).map((m) => {
+    if (m.role !== "assistant") return { role: m.role, content: m.content || "" };
+    if (json) return { role: "assistant", content: m.brut || JSON.stringify({ action: m.action || "discuter", objet: "", options: "", reponse: sansCode(m.texte || m.content || "").slice(0, 700) }) };
+    return { role: "assistant", content: sansCode(m.texte || m.content || "") };
+  }).filter((m) => m.content);
+  while (out.length && out[0].role !== "user") out.shift();
+  const fusion = []; for (const m of out) { if (fusion.length && fusion[fusion.length - 1].role === m.role) fusion[fusion.length - 1].content += "\n" + m.content; else fusion.push({ ...m }); }
+  return fusion;
+}
+
+async function envoyer(texte, fichiers) {
+  try { await envoyerVraiment(texte, fichiers); }
+  catch (e) { info("Oups, un souci technique : " + (e && e.message ? e.message : e) + ". Tu peux réessayer."); try { marquer(null); } catch (x) {} }
+  finally { if (occupe) { occupe = false; majBouton(); } }
+}
+async function envoyerVraiment(texte, fichiers) {
   occupe = true; arret = false; majBouton();
   if (!courante) nouvelleConv();
   const premier = !courante.msgs.length; accueil.style.display = "none";
   const vue = texte.trim();
   const mu = { role: "user", content: vue, texte: vue, fichiers: fichiers.map((f) => ({ nom: f.nom, vignette: f.vignette || "" })) };
-  courante.msgs.push(mu);
+  courante.msgs.push(mu); if (vue) courante.vous = vouvoie(vue) || (courante.vous && !/\b(tu|toi)\b/.test(norm(vue)));
   if (premier) courante.titre = (vue || fichiers[0]?.nom || "Discussion").slice(0, 40);
   courante.maj = Date.now(); dessinerListe(); bulle("moi", vue, mu.fichiers);
   const ui = bulleIA(); ui.co.innerHTML = '<span class="points"><i></i><i></i><i></i></span>'; bas();
   const etapes = [];
   const ajouter = (l, e = "en-cours", d = "") => { const s = { l, e, d }; ui.et.appendChild(creerEtape(s)); etapes.push(s); if (proche()) bas(); return s; };
   const clore = (s, l) => { s.e = "fini"; if (l) s.l = l; majEtape(s); };
-  const sauverEtapes = () => etapes.map((s) => ({ l: s.l, e: s.e === "en-cours" ? "fini" : s.e, d: (s.d || "").slice(0, 3000) }));
+  const sauverEtapes = () => etapes.filter((s) => s.el && s.el.isConnected).map((s) => ({ l: s.l, e: s.e === "en-cours" ? "fini" : s.e, d: (s.d || "").slice(0, 3000) }));
+  const M = MODELES[cle];
+
+  // 0. Pièces jointes : lues et décrites avant que le cerveau réponde
+  let contenu = vue;
+  for (const f of fichiers) if (f.texte) { const s = ajouter("Lecture de « " + f.nom + " »"); contenu += `\n\n[Fichier « ${f.nom} »]\n\`\`\`\n${f.texte}\n\`\`\``; clore(s, "Fichier lu : " + f.nom); }
+  for (const f of fichiers.filter((x) => x.blob).slice(0, 2)) {
+    const s = ajouter("Analyse de la photo « " + f.nom + " »");
+    try { const leg = await decrire(f.blob, vue, (p) => { s.l = "Chargement de la vue : " + p + " %"; majEtape(s); }); s.d = leg; clore(s, "Photo analysée : « " + f.nom + " »");
+      contenu += `\n\n[Description automatique (en anglais, peut être imprécise) de la photo « ${f.nom} » : ${leg}]\nRéponds en français en t'appuyant sur cette description.`; }
+    catch (e) { s.e = "echec"; s.l = "Analyse de la photo impossible"; s.d = String(e && e.message || e); majEtape(s); contenu += `\n\n[Photo « ${f.nom} » jointe, mais son analyse a échoué.]`; }
+  }
+  if (fichiers.some((x) => x.blob)) await libererVision();
+  if (!contenu.trim()) contenu = "(pièce jointe)";
+  if (contenu.length > 3500) contenu = contenu.slice(0, 3500) + "\n[…message coupé, trop long]";
+  { const c = vue && enClair(vue); if (c) contenu += "\n(En français standard : « " + c + " »)"; }
+  mu.content = contenu;
+
+  // Génération en flux, avec étapes visibles (réflexion, rédaction…)
+  async function passe(messages, opt = {}) {
+    const json = !!opt.json, penser = !!opt.penser; ui.co.innerHTML = ""; const ecr = ecrivain(ui.co);
+    let brut = "", sPense = null, sCode = null, tPense = performance.now(), planif = false, coupe = null, tRep = 0, nRep = 0; const t0 = performance.now();
+    const stopper = (raison) => { if (coupe) return; coupe = raison; try { moteur.interruptGenerate(); } catch (e) {} };
+    const maj = () => {
+      planif = false; let pensee = null, finiP = false, rep = "";
+      if (json) { const p = penser ? lireChamp(brut, "reflexion") : null; if (p) { pensee = p.v; finiP = p.fini; } const a = lireChamp(brut, "action"); const r = lireChamp(brut, "reponse");
+        rep = r ? r.v : ""; if (a && a.fini && a.v !== "discuter" && !opt.montrerTout) rep = ""; }
+      else { const d = decouper(brut, penser); pensee = d.pensee; finiP = d.fini; rep = d.reponse; }
+      if (pensee !== null && pensee !== undefined && (pensee.trim() || !finiP)) {
+        if (!sPense) { sPense = ajouter("Réflexion"); sPense.l = "Réflexion…"; }
+        sPense.d = pensee.trim();
+        if (finiP && sPense.e === "en-cours") { sPense.e = "fini"; sPense.l = "Réflexion · " + Math.max(1, Math.round((performance.now() - tPense) / 1000)) + " s"; }
+        else if (!finiP && (pensee.length > 1500 || performance.now() - t0 > 50000)) stopper("reflexion");
+        majEtape(sPense);
+      }
+      const bl = json ? null : bloc(rep), nomBloc = bl ? (bl.type === "svg" ? "Dessin" : bl.type === "html" ? "Programme" : "Code") : "";
+      if (bl) { if (!sCode) sCode = ajouter(bl.type === "svg" ? "Création du dessin" : bl.type === "html" ? "Rédaction du programme" : "Rédaction du code");
+        if (bl.ferme) { if (sCode.e === "en-cours") { sCode.e = "fini"; sCode.l = nomBloc + " écrit · " + bl.lignes + " lignes"; majEtape(sCode); } }
+        else { sCode.l = (bl.type === "svg" ? "Création du dessin" : bl.type === "html" ? "Rédaction du programme" : "Rédaction du code") + " · " + bl.lignes + " lignes"; majEtape(sCode); } }
+      const vis = json ? rep : visible(rep);
+      if (/(.{12,}?)\1{3,}/s.test(vis.slice(-600)) || (!json && /(.{20,}?)\1{3,}/s.test(rep.slice(-1200)))) stopper("boucle");
+      else if (performance.now() - t0 > 240000) stopper("duree");
+      ecr.pousser(vis);
+    };
+    try {
+      const flux = await moteur.chat.completions.create({ messages, stream: true, max_tokens: opt.max, temperature: opt.temp ?? M.temp, top_p: M.topp || 0.9,
+        frequency_penalty: opt.freq ?? 0.2, presence_penalty: opt.code ? 0 : 0.1, extra_body: { enable_thinking: !json && penser },
+        ...(json ? { response_format: { type: "json_object", schema: SCHEMA(penser) } } : {}) });
+      marquer(cle);
+      for await (const morceau of flux) {
+        const t = morceau.choices[0]?.delta?.content || ""; if (!t) continue;
+        if (!tRep) tRep = performance.now(); nRep += t.length;
+        brut += t; if (!planif) { planif = true; requestAnimationFrame(maj); }
+      }
+    } catch (e) { if (!brut) brut = json ? JSON.stringify({ action: "discuter", objet: "", options: "", reponse: "Désolé, une erreur est survenue : " + (e && e.message ? e.message : e) }) : "Désolé, une erreur est survenue : " + (e && e.message ? e.message : e); coupe = coupe || "erreur"; }
+    if (tRep && nRep > 80) vitesse[cle] = Math.round(nRep / ((performance.now() - tRep) / 1000));
+    marquer(null); maj(); if (sPense && sPense.e === "en-cours") { sPense.e = "fini"; sPense.l = "Réflexion · " + Math.max(1, Math.round((performance.now() - tPense) / 1000)) + " s"; majEtape(sPense); }
+    if (sCode && sCode.e === "en-cours") { sCode.e = coupe ? "echec" : "fini"; majEtape(sCode); }
+    await ecr.terminer();
+    if (json) {
+      let j = null; try { j = JSON.parse(brut.replace(/<think>[\s\S]*?<\/think>/g, "").trim()); } catch (e) {}
+      if (!j) { const r = lireChamp(brut, "reponse"), a = lireChamp(brut, "action"); j = { action: a && ACTIONS.includes(a.v) ? a.v : "discuter", objet: (lireChamp(brut, "objet") || {}).v || "", options: (lireChamp(brut, "options") || {}).v || "", reponse: r ? r.v : "" }; }
+      if (!ACTIONS.includes(j.action)) j.action = "discuter";
+      let rep = String(j.reponse || "").trim(); if (coupe === "boucle") rep = rep.replace(/(.{12,}?)\1{2,}/gs, "$1");
+      return { it: { action: j.action, objet: String(j.objet || ""), options: String(j.options || "") }, rep, coupe, brut: coupe ? null : brut };
+    }
+    const d = decouper(brut, penser); let rep = d.reponse; if (coupe === "boucle") rep = rep.replace(/(.{12,}?)\1{2,}/gs, "$1");
+    return { rep, coupe };
+  }
+
+  // 1. Le cerveau lit le message, décide de l'action et répond (un seul passage)
+  const sys = PERSO[cle] + FAITS() + FORMAT;
+  const base = [...prefixe(), ...historique(true, Math.max(0, contenu.length - 300)), { role: "user", content: contenu }];
+  const penserOK = !!M.pense && (vitesse[cle] === undefined || vitesse[cle] >= 30);   // la réflexion seulement si l'appareil est assez rapide
+  let R = await passe(base, { json: true, penser: penserOK, max: penserOK ? 1100 : M.mots });
+  if (!arret && R.coupe === "erreur" && /context|window|exceed|longueur|length/i.test(R.rep)) { courante.debut = courante.msgs.length - 1; clore(ajouter("Conversation trop longue : je repars de ce message")); base.splice(prefixe().length, base.length - prefixe().length - 1); R = await passe(base, { json: true, max: M.mots }); }
+  if (!arret && R.coupe === "reflexion") { clore(ajouter("Assez réfléchi : je réponds")); R = await passe(base, { json: true, max: M.mots }); }
+  let it = R.it, brutJSON = R.brut, rep = R.rep;
+  if (!arret && it.action === "discuter") {
+    const prob = qualite(rep, vue);
+    if (prob) {
+      const sq = ajouter("Réponse peu satisfaisante : je recommence"); sq.d = "Problème détecté : " + prob; majEtape(sq);
+      R = await passe([{ role: "system", content: sys + " IMPORTANT : réponds vraiment au message, par des phrases complètes et utiles, sans recopier la question ni te répéter." }, ...base.slice(1)], { json: true, temp: 0.85, freq: 0.6, max: M.mots });
+      it = R.it; rep = R.rep; brutJSON = null; clore(sq, "Nouvelle réponse"); if (it.action === "discuter" && qualite(rep, vue)) rep = "Je n'ai pas bien saisi. Tu peux me le dire autrement ?";
+    }
+  }
+  if (it.action !== "discuter") { const s = ajouter("Demande comprise : " + LIBELLES[it.action]); s.d = (it.objet ? "Objet : " + it.objet + "\n" : "") + (it.options ? "Options : " + it.options : ""); clore(s); }
+  if (it.action === "discuter" && /\b(mdp|mot de passe|mots de passe)\b/.test(norm(vue)) && /\b(gener|genere|cree|creer|fais|fait|donne|invente|trouve)/.test(norm(vue))) it = { action: "mot_de_passe", objet: "", options: "" };   // sécurité : un mot de passe vient toujours du générateur aléatoire de l'appareil
+  const r = arret ? { texte: "D'accord, j'arrête." } : it.action === "discuter" ? { modele: "discuter" } : agir(it, vue);
+
   let msg;
-  if (r) {
-    await attendre(380); let texteR = r.texte;
-    if (r.svg) { const s1 = ajouter("Création du dessin : " + r.dessin); await attendre(450); clore(s1); const s2 = ajouter("Vérification du dessin"); await attendre(250); clore(s2, "Dessin valide"); texteR = r.texte + "\n```svg\n" + r.svg + "\n```"; }
-    ui.co.innerHTML = miseEnForme(texteR); msg = { role: "assistant", content: texteR, texte: texteR, jeu: r.jeu, liste: r.liste };
+  if (r.texte !== undefined) {               // 2a. action exécutée par le logiciel
+    let texteR = r.texte;
+    if (r.svg) { const s1 = ajouter("Dessin : " + r.dessin); clore(s1, "Dessin prêt : " + r.dessin); texteR = r.texte + "\n```svg\n" + r.svg + "\n```"; dernierDessin = { id: r.id || null, sujet: r.dessin }; }
+    ui.co.innerHTML = miseEnForme(texteR); msg = { role: "assistant", content: texteR, texte: texteR, jeu: r.jeu, options: r.options, liste: r.liste, action: it.action };
+    if (brutJSON) msg.brut = brutJSON;
     ajouterJeux(ui.co, msg); ajouterActions(ui.d, () => ui.co.innerText);
-  } else {
-    let contenu = vue;
-    for (const f of fichiers) if (f.texte) { const s = ajouter("Lecture de « " + f.nom + " »"); contenu += `\n\n[Fichier « ${f.nom} »]\n\`\`\`\n${f.texte}\n\`\`\``; clore(s, "Fichier lu : " + f.nom); }
-    for (const f of fichiers.filter((x) => x.blob).slice(0, 2)) {
-      const s = ajouter("Analyse de la photo « " + f.nom + " »");
-      try { const leg = await decrire(f.blob, vue, (p) => { s.l = "Chargement de la vue : " + p + " %"; majEtape(s); }); s.d = leg; clore(s, "Photo analysée : « " + f.nom + " »");
-        contenu += `\n\n[Description automatique (en anglais, peut être imprécise) de la photo « ${f.nom} » : ${leg}]\nRéponds en français en t'appuyant sur cette description.`; }
-      catch (e) { s.e = "echec"; s.l = "Analyse de la photo impossible"; s.d = String(e && e.message || e); majEtape(s); contenu += `\n\n[Photo « ${f.nom} » jointe, mais son analyse a échoué.]`; }
-    }
-    await libererVision();
-    if (!contenu.trim()) contenu = "(pièce jointe)";
-    if (contenu.length > 3500) { contenu = contenu.slice(0, 3500); notes.add("Message très long : je n'en lis que le début."); }
-    mu.content = contenu;
-    const M = MODELES[cle], dessin = veut_dessin(contenu) && !/\b(html|programme|code|script|page|site|jeu)\b/.test(norm(vue)), dernierIA = [...courante.msgs].slice(0, -1).reverse().find((m) => m.role === "assistant"), suite = !!(dernierIA && /```/.test(dernierIA.content || "") && !/<svg/.test(dernierIA.content)), code = !dessin && veut_code(contenu, suite);
-    const sys = PERSO[cle] + (code || dessin ? "" : outilsPour(vue)) + (code ? SYSTEME_CODE : "") + (dessin ? SYSTEME_SVG : "");
-    const max = (code || dessin ? M.motsCode : M.mots);
-    const base = [{ role: "system", content: sys }, ...(dessin ? EX_DESSIN : code ? [] : EXEMPLES[cle]), ...contexte(code)];
-    const lourdPC = M.lourd && !gros, PAUSE = lourdPC ? 28 : 0, BUDGET_PENSEE = lourdPC ? 900 : 1800, DUREE_MAX = lourdPC ? 70000 : 110000;   // sur un ordinateur, les gros cerveaux avancent plus doucement : le ventilateur reste calme
-    async function passe(messages, opt = {}) {
-      const penser = opt.penser !== undefined ? opt.penser : !!M.pense, maxT = opt.max || (lourdPC ? Math.min(max, M.pense ? 900 : 700) : max);
-      ui.co.innerHTML = ""; const ecr = ecrivain(ui.co); let brut = "", sPense = null, sCode = null, tPense = performance.now(), planif = false, coupe = null; const t0 = performance.now();
-      const stopper = (raison) => { if (coupe) return; coupe = raison; try { moteur.interruptGenerate(); } catch (e) {} };
-      const maj = () => {
-        planif = false; const d = decouper(brut, penser);
-        if (d.pensee !== null) {
-          if (!sPense) { sPense = ajouter("Réflexion"); sPense.l = "Réflexion…"; }
-          sPense.d = d.pensee.trim();
-          if (d.fini && sPense.e === "en-cours") { sPense.e = "fini"; sPense.l = "Réflexion · " + Math.max(1, Math.round((performance.now() - tPense) / 1000)) + " s"; }
-          else if (!d.fini && d.pensee.length > BUDGET_PENSEE) stopper("reflexion");
-          majEtape(sPense);
-        }
-        const bl = bloc(d.reponse), nomBloc = bl ? (bl.type === "svg" ? "Dessin" : bl.type === "html" ? "Programme" : "Code") : "";
-        if (bl) { if (!sCode) sCode = ajouter(bl.type === "svg" ? "Création du dessin" : bl.type === "html" ? "Rédaction du programme" : "Rédaction du code");
-          if (bl.ferme) { if (sCode.e === "en-cours") { sCode.e = "fini"; sCode.l = nomBloc + " écrit · " + bl.lignes + " lignes"; majEtape(sCode); } }
-          else { sCode.l = (bl.type === "svg" ? "Création du dessin" : bl.type === "html" ? "Rédaction du programme" : "Rédaction du code") + " · " + bl.lignes + " lignes"; majEtape(sCode); } }
-        const vis = visible(d.reponse);
-        if (/(.{12,}?)\1{3,}/s.test(vis.slice(-600)) || /(.{12,}?)\1{3,}/s.test(d.reponse.slice(-900))) stopper("boucle");
-        else if (performance.now() - t0 > DUREE_MAX) stopper("duree");
-        ecr.pousser(vis);
-      };
-      try {
-        const flux = await moteur.chat.completions.create({ messages, stream: true, temperature: opt.temp ?? M.temp, top_p: M.topp || 0.9, frequency_penalty: opt.freq ?? 0.4, presence_penalty: 0.1, max_tokens: maxT,
-          ...(M.pense ? { extra_body: { enable_thinking: penser } } : {}) });
-        marquer(cle);
-        for await (const morceau of flux) {
-          const t = morceau.choices[0]?.delta?.content || ""; if (!t) continue;
-          brut += t; if (!planif) { planif = true; requestAnimationFrame(maj); }
-          if (PAUSE) await attendre(PAUSE);
-        }
-      } catch (e) { if (!brut) brut = "Désolé, une erreur est survenue : " + (e && e.message ? e.message : e); }
-      marquer(null); maj(); if (sPense && sPense.e === "en-cours") { sPense.e = "fini"; sPense.l = "Réflexion · " + Math.max(1, Math.round((performance.now() - tPense) / 1000)) + " s"; majEtape(sPense); }
-      if (sCode && sCode.e === "en-cours") { sCode.e = "fini"; majEtape(sCode); }
-      await ecr.terminer(); const d = decouper(brut, penser); let rep = d.reponse;
-      if (coupe === "boucle") rep = rep.replace(/(.{12,}?)\1{2,}/gs, "$1");
-      return { rep, coupe };
-    }
-    let R = await passe(base);
-    if (!arret && (R.coupe === "reflexion" || (M.pense && !R.rep.trim() && !R.coupe))) {
-      clore(ajouter("Réflexion trop longue : je réponds directement"));
-      R = await passe(base, { penser: false, max: Math.min(max, 500) });
-    }
-    let rep = R.rep;
-    if (!arret && !code && !dessin) {
-      const prob = qualite(rep, vue);
-      if (prob) {
-        const sq = ajouter("Réponse peu satisfaisante : je recommence"); sq.d = "Problème détecté : " + prob; majEtape(sq);
-        R = await passe([{ role: "system", content: sys + " IMPORTANT : réponds vraiment à la demande, par des phrases complètes et utiles, sans recopier la question ni te répéter." }, ...base.slice(1)], { penser: false, temp: 0.85, freq: 0.7, max: Math.min(max, 400) });
-        rep = R.rep; clore(sq, "Nouvelle réponse"); if (qualite(rep, vue)) rep = "Je n'ai pas bien saisi. Pouvez-vous me le dire autrement ?";
-      }
-    }
+  } else if (r.modele === "dessin" || r.modele === "programme") {   // 2b. le cerveau dessine ou programme (deuxième passage, consignes dédiées)
+    const dessin = r.modele === "dessin", code = !dessin;
+    const sysT = PERSO[cle] + (code ? SYSTEME_CODE : SYSTEME_SVG);
+    const baseT = dessin ? [{ role: "system", content: sysT }, ...EX_DESSIN, { role: "user", content: "Dessine : " + r.sujet }]
+      : [{ role: "system", content: sysT }, ...historique(false).slice(-2), { role: "user", content: contenu }];
+    while (baseT.length > 2 && baseT[1].role !== "user") baseT.splice(1, 1);
+    const reserve = Math.max(600, 3900 - Math.round(baseT.reduce((s, m) => s + m.content.length, 0) / 3));
+    let T = await passe(baseT, { max: Math.min(reserve, dessin ? (vitesse[cle] && vitesse[cle] < 40 ? 700 : 1000) : M.motsCode), temp: code ? 0.3 : 0.6, freq: 0, code });
+    let repT = T.rep;
+    if (!arret && code) { const b = bloc(repT); if (b && !b.ferme && b.type === "html") { const s = ajouter("Programme trop long : coupé avant la fin"); s.e = "echec"; s.d = "Le cerveau a atteint sa limite de longueur. Demande une version plus simple, ou passe à Friday 2.0."; majEtape(s); } }
+    if (!arret && dessin) { const b = bloc(repT); if (b && b.type === "svg") { const d = new DOMParser().parseFromString(b.code, "image/svg+xml");
+      if (d.querySelector("parsererror")) { const ok = reparerSVG(b.code); if (ok) { repT = repT.replace(b.code, ok).replace(/```svg\n?([\s\S]*?)$/, (m) => /```\s*$/.test(m.slice(6)) ? m : m + "\n```"); clore(ajouter("Dessin incomplet : je le termine"), "Dessin terminé automatiquement"); } } } }
     if (!arret) {
-      let c = await controler(rep, ajouter);
-      if (c && !arret) {
-        const sc = ajouter("Correction automatique"), dernier = base.filter((m) => m.role === "user").pop();
-        const nom = c.type === "svg" ? "dessin" : "programme";
-        R = await passe([base[0], dernier, { role: "assistant", content: rep }, { role: "user", content: "Le " + nom + " ne fonctionne pas : " + c.erreur + ". Corrige-le et renvoie-le en entier dans un seul bloc de code." }], { penser: false });
-        rep = R.rep; clore(sc, "Correction terminée"); if (!arret) await controler(rep, ajouter);
+      const c = await controler(repT, ajouter);
+      if (c && !arret && c.type === "svg") { repT = "Je n'ai pas réussi ce dessin, désolé. Essaie de le décrire plus simplement, ou demande un sujet de ma bibliothèque (chat, chien, licorne, dragon, dinosaure, papillon, maison…)."; }
+      else if (c && !arret) {
+        const sc = ajouter("Correction automatique"), nom = c.type === "svg" ? "dessin" : "programme";
+        T = await passe([baseT[0], baseT[baseT.length - 1], { role: "assistant", content: repT }, { role: "user", content: "Le " + nom + " ne fonctionne pas : " + c.erreur + ". Corrige-le et renvoie-le en entier dans un seul bloc de code." }], { max: Math.min(reserve, dessin ? 1000 : M.motsCode), temp: 0.2, freq: 0, code });
+        repT = T.rep; clore(sc, "Correction terminée"); if (!arret) await controler(repT, ajouter);
       }
     }
-    rep = rep.trim() || "Je n'ai pas réussi à formuler une réponse. Pouvez-vous me reposer la question autrement ?";
-    const tag = rep.match(/\[\[jeu:([a-z0-9]+)\]\]/), texteFinal = rep.replace(/\[\[jeu:[a-z0-9]+\]\]/g, "").trim();
-    msg = { role: "assistant", content: rep, texte: texteFinal, jeu: tag && JEUX[tag[1]] ? tag[1] : undefined };
-    ui.co.innerHTML = miseEnForme(texteFinal); ajouterJeux(ui.co, msg); ajouterActions(ui.d, () => ui.co.innerText); bas();
+    if (dessin && bloc(repT)?.type === "svg") dernierDessin = { id: null, sujet: r.objet || r.sujet };
+    repT = repT.trim() || "Je n'ai pas réussi cette fois. Tu peux reformuler ?";
+    msg = { role: "assistant", content: repT, texte: repT, action: it.action };
+    ui.co.innerHTML = miseEnForme(repT); ajouterActions(ui.d, () => ui.co.innerText); bas();
+  } else {                                   // 2c. simple discussion : la réponse est déjà écrite
+    rep = rep || "Je n'ai pas réussi à formuler une réponse. Tu peux reformuler ?";
+    msg = { role: "assistant", content: rep, texte: rep, action: "discuter" };
+    if (brutJSON && it.action === "discuter") msg.brut = brutJSON;       // mot pour mot : le cerveau reconnaîtra la suite sans tout relire
+    ui.co.innerHTML = miseEnForme(rep); ajouterActions(ui.d, () => ui.co.innerText); bas();
   }
   msg.etapes = sauverEtapes(); courante.msgs.push(msg);
   courante.maj = Date.now(); sauver(); dessinerListe(); occupe = false; majBouton();
-  if (!r && msg.etapes.some((s) => /programme/i.test(s.l)) && cle === "clawd" && !sessionStorage.getItem("astuce_friday")) { try { sessionStorage.setItem("astuce_friday", "1"); } catch (e) {} info("Astuce : pour le code, Friday 2.0 et Stark-6.9 sont bien plus forts. Choisissez-les avec le bouton en bas à gauche de la zone d'écriture."); }
+  if (r.modele === "programme" && cle === "clawd" && !ordi && !sessionStorage.getItem("astuce_friday")) { try { sessionStorage.setItem("astuce_friday", "1"); } catch (e) {} info("Astuce : pour le code, Friday 2.0 et Stark-6.9 sont bien plus forts. Choisis-les avec le bouton en bas à gauche de la zone d'écriture."); }
 }
 function majBouton() { bouton.classList.toggle("arret", occupe); bouton.disabled = chargement && !occupe; bouton.setAttribute("aria-label", occupe ? "Arrêter" : "Envoyer"); }
 function soumettre(forceTexte) {
@@ -845,10 +1035,10 @@ function soumettre(forceTexte) {
   if (occupe) { arret = true; try { moteur && moteur.interruptGenerate(); } catch (e) {} return; }
   const t = forceTexte ?? zone.value, f = forceTexte ? [] : pj;
   if (!t.trim() && !f.length) return;
-  const r = reflexe(t, f);
-  if (!r && !moteur) { info("Je me réveille encore, une seconde et je suis à vous…"); return; }
-  if (!r && chargement) { info("Je change de cerveau, une seconde…"); return; }
-  zone.value = ""; zone.style.height = ""; pj = []; dessinerPuces(); envoyer(t, f, r);
+  if (!moteur || chargement) {
+    if (!navigator.gpu || (!moteur && !chargement)) { const u = bulleIA({ texte: "Mon cerveau ne peut pas fonctionner sur cet appareil (WebGPU manquant), mais mes jeux marchent :", liste: true }); bas(); return; }
+    info(moteur ? "Je change de cerveau, une seconde…" : "Je me réveille encore, une seconde et je suis à toi…"); return; }
+  zone.value = ""; zone.style.height = ""; pj = []; dessinerPuces(); envoyer(t, f);
 }
 const lancer = (t) => soumettre(t);
 
