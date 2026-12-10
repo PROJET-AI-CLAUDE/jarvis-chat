@@ -780,9 +780,15 @@ async function demarrer() {
   } catch (e) {
     marquer(null); $("charge").style.display = "none"; echecReveil = String(e && e.message || e).slice(0, 120);
     if (!ordi && resoudre() === "clawd" && !MODELES.clawd.secours) {   // iPad / téléphone : un cerveau plus léger plutôt que rien
-      Object.assign(MODELES.clawd, { secours: true, cerveau: "Qwen 3.5 (0,8 milliard de paramètres, version légère)", id: "Qwen3.5-0.8B-q4f16_1-MLC", id32: "Qwen3.5-0.8B-q4f32_1-MLC", dl: "environ 0,6 Go" });
-      info("Mon cerveau habituel n'a pas pu se charger (" + echecReveil + "). J'essaie une version plus légère, un peu moins futée…");
-      try { moteur = null; progression(0, "Je me réveille en version légère…"); await chargerModele("clawd"); echecReveil = ""; chargement = false; majBouton(); envoyerQuestionRecue(); return; } catch (e2) { $("charge").style.display = "none"; echecReveil = String(e2 && e2.message || e2).slice(0, 120); }
+      const SECOURS = [{ cerveau: "Qwen 3.5 (0,8 milliard de paramètres, version légère)", id: "Qwen3.5-0.8B-q4f16_1-MLC", id32: "Qwen3.5-0.8B-q4f32_1-MLC", dl: "environ 0,6 Go" },
+        { cerveau: "Llama 3.2 (1 milliard de paramètres, version légère)", id: "Llama-3.2-1B-Instruct-q4f16_1-MLC", id32: "Llama-3.2-1B-Instruct-q4f32_1-MLC", dl: "environ 0,7 Go" }];
+      MODELES.clawd.secours = true;
+      for (const sec of SECOURS) {
+        Object.assign(MODELES.clawd, sec);
+        info("Mon cerveau n'a pas pu se charger (" + echecReveil + "). J'essaie " + sec.cerveau + "…");
+        try { try { if (moteur) await moteur.unload(); } catch (x) {} moteur = null; progression(0, "Je me réveille en version légère…"); await chargerModele("clawd"); echecReveil = ""; chargement = false; majBouton(); envoyerQuestionRecue(); return; }
+        catch (e2) { $("charge").style.display = "none"; echecReveil = String(e2 && e2.message || e2).slice(0, 120); }
+      }
     }
     info("Je n'arrive pas à me réveiller : " + (e && e.message ? e.message : e) + (/memory|OOM|device/i.test(String(e)) ? " — fermez les autres apps et rouvrez-moi." : /fetch|network|load failed/i.test(String(e)) ? " — le téléchargement a échoué : vérifiez le Wi-Fi, gardez l'écran allumé pendant le premier réveil, puis renvoyez un message pour réessayer." : ""));
   }

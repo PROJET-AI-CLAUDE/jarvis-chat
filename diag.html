@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis – diagnostic</title>
+<style>
+  body { margin: 0; font: 17px/1.5 -apple-system, system-ui, sans-serif; background: #faf8f3; color: #2a2621; padding: 24px 18px 60px; max-width: 760px; margin: auto; }
+  h1 { font-size: 28px; margin: 0 0 6px; } p { color: #7b7368; margin: 0 0 18px; }
+  button { font: 600 17px -apple-system, sans-serif; background: #e07a3f; color: #fff; border: 0; border-radius: 14px; padding: 14px 20px; min-height: 48px; }
+  ul { list-style: none; padding: 0; margin: 18px 0; } li { background: #fff; border: 1px solid #e6dfd3; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .ok { border-left: 6px solid #3fa564; } .ko { border-left: 6px solid #e5483c; } .bof { border-left: 6px solid #f4c430; }
+</style>
+</head>
+<body>
+<h1>Diagnostic de Jarvis</h1>
+<p>Touche le bouton, attends la fin (jusqu'à 2 minutes, écran allumé), puis fais une capture d'écran de toute la liste et envoie-la.</p>
+<button id="go" type="button">Lancer le diagnostic</button>
+<ul id="l"></ul>
+<script>
+{
+const l = document.getElementById("l");
+const ligne = (etat, t) => { const li = document.createElement("li"); li.className = etat; li.textContent = (etat === "ok" ? "✅ " : etat === "ko" ? "❌ " : "⚠️ ") + t; l.appendChild(li); return li; };
+const Mo = (o) => (o / 1048576).toFixed(0) + " Mo";
+document.getElementById("go").onclick = async () => {
+  l.innerHTML = ""; document.getElementById("go").disabled = true;
+  ligne("bof", "Appareil : " + navigator.userAgent.slice(0, 160));
+  ligne(window.navigator.standalone ? "ok" : "bof", "Ouvert depuis : " + (window.navigator.standalone ? "icône de l'écran d'accueil" : "navigateur ou petite fenêtre de raccourci"));
+  if (!navigator.gpu) { ligne("ko", "WebGPU absent : le cerveau ne peut pas tourner ici."); }
+  else {
+    try {
+      const a = await Promise.race([navigator.gpu.requestAdapter(), new Promise((_, n) => setTimeout(() => n(new Error("pas de réponse en 10 s")), 10000))]);
+      if (!a) ligne("ko", "WebGPU présent mais aucune carte graphique disponible");
+      else { ligne("ok", "WebGPU : OK"); ligne(a.features.has("shader-f16") ? "ok" : "bof", "Calcul f16 : " + (a.features.has("shader-f16") ? "oui" : "non")); ligne("bof", "Plus gros bloc mémoire GPU : " + Mo(a.limits.maxBufferSize) + " · stockage : " + Mo(a.limits.maxStorageBufferBindingSize));
+        try { const d = await a.requestDevice({ requiredLimits: { maxBufferSize: a.limits.maxBufferSize, maxStorageBufferBindingSize: a.limits.maxStorageBufferBindingSize } }); ligne("ok", "Carte graphique utilisable"); d.destroy(); } catch (e) { ligne("ko", "Carte graphique refusée : " + e.message); } }
+    } catch (e) { ligne("ko", "WebGPU bloqué : " + e.message); }
+  }
+  try { const e = await navigator.storage.estimate(); ligne(e.quota > 3e9 ? "ok" : "ko", "Place de stockage autorisée : " + Mo(e.quota) + " (déjà utilisée : " + Mo(e.usage) + ")"); } catch (e) { ligne("ko", "Stockage inconnu : " + e.message); }
+  try { const p = navigator.storage.persist ? await navigator.storage.persist() : false; ligne(p ? "ok" : "bof", "Stockage protégé contre l'effacement : " + (p ? "oui" : "non")); } catch (e) {}
+  for (const [nom, essai] of [["Cache", async () => { const c = await caches.open("jarvis-diag"); await c.put("/diag-test", new Response(new Uint8Array(60 * 1048576))); const r = await c.match("/diag-test"); const n = (await r.arrayBuffer()).byteLength; await caches.delete("jarvis-diag"); return n; }],
+    ["IndexedDB", () => new Promise((ok, ko) => { const q = indexedDB.open("jarvis-diag", 1); q.onupgradeneeded = () => q.result.createObjectStore("t"); q.onerror = () => ko(q.error); q.onsuccess = () => { const db = q.result, tx = db.transaction("t", "readwrite"); tx.objectStore("t").put(new Uint8Array(60 * 1048576), "x"); tx.oncomplete = () => { db.close(); indexedDB.deleteDatabase("jarvis-diag"); ok(60 * 1048576); }; tx.onerror = () => ko(tx.error); }; })]]) {
+    try { const n = await essai(); ligne("ok", "Rangement " + nom + " : OK (" + Mo(n) + " écrits)"); } catch (e) { ligne("ko", "Rangement " + nom + " impossible : " + (e && e.message || e)); }
+  }
+  for (const [nom, base] of [["Qwen 3.5 (2B)", "https://huggingface.co/mlc-ai/Qwen3.5-2B-q4f16_1-MLC/resolve/main/"], ["Llama 3.2 (1B)", "https://huggingface.co/mlc-ai/Llama-3.2-1B-Instruct-q4f16_1-MLC/resolve/main/"]]) {
+    const li = ligne("bof", "Téléchargement " + nom + " : test…");
+    try {
+      const man = await (await fetch(base + "ndarray-cache.json")).json();
+      const gros = man.records.slice().sort((a, b) => b.nbytes - a.nbytes)[0], t0 = performance.now();
+      const r = await fetch(base + gros.dataPath); const lu = r.body.getReader(); let n = 0;
+      for (;;) { const { done, value } = await lu.read(); if (done) break; n += value.length; li.textContent = "⚠️ Téléchargement " + nom + " : " + Mo(n) + " / " + Mo(gros.nbytes); }
+      li.className = "ok"; li.textContent = "✅ Téléchargement " + nom + " : OK — plus gros morceau " + Mo(gros.nbytes) + " en " + ((performance.now() - t0) / 1000).toFixed(0) + " s, " + man.records.length + " morceaux";
+    } catch (e) { li.className = "ko"; li.textContent = "❌ Téléchargement " + nom + " impossible : " + (e && e.message || e); }
+  }
+  ligne("bof", "Fin du diagnostic. Fais une capture d'écran de toute la liste.");
+  document.getElementById("go").disabled = false;
+};
+}
+</script>
+</body>
+</html>
