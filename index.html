@@ -703,7 +703,9 @@ addEventListener("pagehide", () => { marquer(null); try { moteur && moteur.unloa
 
 let choix = "clawd"; try { choix = localStorage.getItem("jarvis_cerveau") || "clawd"; } catch (e) {}
 if (!MODELES[choix]) choix = "clawd";
-let idChat = null, prechauffe = null, echecReveil = ""; const vitesse = {};
+let idChat = null, prechauffe = null, echecReveil = "";
+let questionRecue = ""; try { const u = new URL(location.href); questionRecue = (u.searchParams.get("q") || "").trim().slice(0, 2000); if (questionRecue) { u.searchParams.delete("q"); history.replaceState(null, "", u.pathname + (u.search || "") + u.hash); } } catch (e) {}
+function envoyerQuestionRecue() { if (!questionRecue || !moteur || chargement || occupe) return; const q = questionRecue; questionRecue = ""; nouvelleConv(); zone.value = q; soumettre(); } const vitesse = {};
 const systeme = () => PERSO[cle] + FAITS() + FORMAT_T();
 const prefixe = () => [{ role: "system", content: systeme() }, ...EX_JSON(cle), ...(prechauffe && prechauffe.cle === cle && prechauffe.sys === systeme() ? prechauffe.msgs : [])];
 async function rechauffer() {          // le cerveau lit ses consignes dès le réveil : le premier message n'attend plus
@@ -774,17 +776,17 @@ async function demarrer() {
     const ad = await Promise.race([navigator.gpu.requestAdapter({ powerPreference: "high-performance" }), new Promise((_, non) => setTimeout(() => non(new Error("la carte graphique ne répond pas — fermez complètement le navigateur puis rouvrez-le (ou redémarrez l'appareil)")), 15000))]); f16 = !!(ad && ad.features.has("shader-f16"));
     gros = apple ? !!((ad && ad.limits && ad.limits.maxBufferSize >= 2 ** 30) || navigator.hardwareConcurrency >= 8) : ordi;
     if (MODELES[resoudre()].lourd && !gros) { choix = "clawd"; try { localStorage.setItem("jarvis_cerveau", "clawd"); } catch (e) {} majPastille(); }
-    progression(0, "Je me réveille…"); await chargerModele(resoudre()); zone.focus();
+    progression(0, "Je me réveille…"); if (questionRecue) zone.value = questionRecue; await chargerModele(resoudre()); zone.focus();
   } catch (e) {
     marquer(null); $("charge").style.display = "none"; echecReveil = String(e && e.message || e).slice(0, 120);
     if (!ordi && resoudre() === "clawd" && !MODELES.clawd.secours) {   // iPad / téléphone : un cerveau plus léger plutôt que rien
       Object.assign(MODELES.clawd, { secours: true, cerveau: "Qwen 3.5 (0,8 milliard de paramètres, version légère)", id: "Qwen3.5-0.8B-q4f16_1-MLC", id32: "Qwen3.5-0.8B-q4f32_1-MLC", dl: "environ 0,6 Go" });
       info("Mon cerveau habituel n'a pas pu se charger (" + echecReveil + "). J'essaie une version plus légère, un peu moins futée…");
-      try { moteur = null; progression(0, "Je me réveille en version légère…"); await chargerModele("clawd"); echecReveil = ""; chargement = false; majBouton(); return; } catch (e2) { $("charge").style.display = "none"; echecReveil = String(e2 && e2.message || e2).slice(0, 120); }
+      try { moteur = null; progression(0, "Je me réveille en version légère…"); await chargerModele("clawd"); echecReveil = ""; chargement = false; majBouton(); envoyerQuestionRecue(); return; } catch (e2) { $("charge").style.display = "none"; echecReveil = String(e2 && e2.message || e2).slice(0, 120); }
     }
     info("Je n'arrive pas à me réveiller : " + (e && e.message ? e.message : e) + (/memory|OOM|device/i.test(String(e)) ? " — fermez les autres apps et rouvrez-moi." : /fetch|network|load failed/i.test(String(e)) ? " — le téléchargement a échoué : vérifiez le Wi-Fi, gardez l'écran allumé pendant le premier réveil, puis renvoyez un message pour réessayer." : ""));
   }
-  chargement = false; majBouton();
+  chargement = false; majBouton(); envoyerQuestionRecue();
 }
 
 /* ================= La vue : un petit modèle (SmolVLM, ~200 Mo) décrit la photo, puis le cerveau répond ================= */
